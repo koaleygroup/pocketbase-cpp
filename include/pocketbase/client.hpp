@@ -20,6 +20,7 @@ class FileService;
 class HealthService;
 class LogService;
 class RecordService;
+class SettingsService;
 
 class Client {
 public:
@@ -79,6 +80,8 @@ public:
     const LogService& logs() const;
     HealthService& health();
     const HealthService& health() const;
+    SettingsService& settings();
+    const SettingsService& settings() const;
 
     std::chrono::milliseconds timeout{120000};
 
@@ -92,6 +95,7 @@ private:
     std::unique_ptr<CollectionService> collections_;
     std::unique_ptr<LogService> logs_;
     std::unique_ptr<HealthService> health_;
+    std::unique_ptr<SettingsService> settings_;
     bool enable_auto_cancellation_ = true;
     bool enable_auto_clear_auth_store_ = true;
     std::mutex cancel_mutex_;

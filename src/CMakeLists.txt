@@ -16,4 +16,5 @@ target_sources(pocketbase
         collection_service.cpp
         log_service.cpp
         health_service.cpp
+        settings_service.cpp
 )

@@ -7,6 +7,7 @@
 #include <pocketbase/services/file_service.hpp>
 #include <pocketbase/services/health_service.hpp>
 #include <pocketbase/services/log_service.hpp>
+#include <pocketbase/services/settings_service.hpp>
 #include <pocketbase/services/record_service.hpp>
 #include <pocketbase/cookie.hpp>
 #include <pocketbase/error.hpp>
