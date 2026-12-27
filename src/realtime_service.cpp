@@ -114,7 +114,7 @@ UnsubscribeFunc RealtimeService::subscribe(const std::string& topic,
     }
 
     return [this, topic, listener_id]() {
-        std::lock_guard<std::mutex> lock(mutex_);
+        std::unique_lock<std::mutex> lock(mutex_);
         for (auto it = subscriptions_.begin(); it != subscriptions_.end();) {
             const auto topic_prefix = topic.find('?') == std::string::npos ? topic + "?" : topic;
             if ((it->first + "?").rfind(topic_prefix, 0) != 0 && it->first != topic) {
@@ -131,6 +131,7 @@ UnsubscribeFunc RealtimeService::subscribe(const std::string& topic,
                 ++it;
             }
         }
+        lock.unlock();
         submit_subscriptions();
     };
 }
