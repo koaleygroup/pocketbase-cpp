@@ -6,4 +6,5 @@ target_sources(pocketbase
         filter.cpp
         form.cpp
         http.cpp
+        auth_store.cpp
 )
