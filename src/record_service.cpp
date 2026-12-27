@@ -369,7 +369,16 @@ bool RecordService::confirmEmailChange(const std::string& token,
     body["password"] = password;
     options["body"] = body;
     client().send(base_collection_path() + "/confirm-email-change", std::move(options));
-    client().auth_store().clear();
+
+    auto& store = client().auth_store();
+    auto current = store.record();
+    if (current.is_object()) {
+        const auto payload = get_token_payload(token);
+        if (payload.value("id", std::string{}) == current.value("id", std::string{}) &&
+            payload.value("collectionId", std::string{}) == current.value("collectionId", std::string{})) {
+            store.clear();
+        }
+    }
     return true;
 }
 
@@ -444,7 +453,8 @@ std::unique_ptr<Client> RecordService::impersonate(const std::string& record_id,
     const auto data = client().send(base_collection_path() + "/impersonate/" + encode_uri_component(record_id),
                                     std::move(options));
     auto impersonated = std::make_unique<Client>(client().base_url(), std::make_shared<BaseAuthStore>(),
-                                                client().lang());
+                                                client().lang(), client().shared_transport(),
+                                                client().shared_sse_transport());
     impersonated->auth_store().save(data.value("token", std::string{}),
                                     data.contains("record") ? data["record"] : json(nullptr));
     return impersonated;

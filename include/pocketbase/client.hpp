@@ -53,7 +53,9 @@ public:
     BaseAuthStore& authStore() { return auth_store(); }
 
     HttpTransport& transport() { return *transport_; }
+    std::shared_ptr<HttpTransport> shared_transport() const { return transport_; }
     SseTransport& sse_transport() { return *sse_transport_; }
+    std::shared_ptr<SseTransport> shared_sse_transport() const { return sse_transport_; }
 
     std::string build_url(const std::string& path) const;
     std::string buildURL(const std::string& path) const { return build_url(path); }

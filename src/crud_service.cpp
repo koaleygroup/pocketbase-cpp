@@ -74,6 +74,12 @@ json CrudService::get_first_list_item(const std::string& filter, json options) {
 }
 
 json CrudService::get_one(const std::string& id, json options) {
+    if (id.empty()) {
+        throw ClientResponseError(client_->build_url(base_crud_path() + "/"), 404,
+                                  json{{"code", 404},
+                                       {"message", "Missing required record id."},
+                                       {"data", json::object()}});
+    }
     if (!options.is_object()) {
         options = json::object();
     }
