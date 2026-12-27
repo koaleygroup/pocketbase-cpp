@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include <pocketbase/cookie.hpp>
 #include <pocketbase/json.hpp>
 
 namespace pocketbase {
@@ -32,6 +33,17 @@ public:
     virtual void save(const std::string& token, const AuthRecord& record = nullptr);
     virtual void clear();
 
+    void load_from_cookie(const std::string& cookie, const std::string& key = "pb_auth");
+    void loadFromCookie(const std::string& cookie, const std::string& key = "pb_auth") {
+        load_from_cookie(cookie, key);
+    }
+    std::string export_to_cookie(const CookieSerializeOptions& options = {},
+                                 const std::string& key = "pb_auth") const;
+    std::string exportToCookie(const CookieSerializeOptions& options = {},
+                               const std::string& key = "pb_auth") const {
+        return export_to_cookie(options, key);
+    }
+
     UnsubscribeFunc on_change(OnStoreChangeFunc callback, bool fire_immediately = false);
     UnsubscribeFunc onChange(OnStoreChangeFunc callback, bool fire_immediately = false) {
         return on_change(std::move(callback), fire_immediately);
@@ -47,6 +59,22 @@ protected:
 private:
     std::vector<std::pair<std::size_t, OnStoreChangeFunc>> listeners_;
     std::size_t next_listener_id_ = 1;
+};
+
+class FileAuthStore : public BaseAuthStore {
+public:
+    explicit FileAuthStore(std::string path);
+
+    void save(const std::string& token, const AuthRecord& record = nullptr) override;
+    void clear() override;
+
+    const std::string& path() const { return path_; }
+
+private:
+    void persist_locked() const;
+    void load();
+
+    std::string path_;
 };
 
 }  // namespace pocketbase

@@ -7,4 +7,5 @@ target_sources(pocketbase
         form.cpp
         http.cpp
         auth_store.cpp
+        cookie.cpp
 )
