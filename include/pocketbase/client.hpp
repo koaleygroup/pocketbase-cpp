@@ -15,6 +15,7 @@
 
 namespace pocketbase {
 
+class FileService;
 class RecordService;
 
 class Client {
@@ -23,6 +24,11 @@ public:
                     std::shared_ptr<BaseAuthStore> auth_store = nullptr,
                     std::string lang = "en-US",
                     std::shared_ptr<HttpTransport> transport = nullptr);
+    ~Client();
+    Client(const Client&) = delete;
+    Client& operator=(const Client&) = delete;
+    Client(Client&&) = delete;
+    Client& operator=(Client&&) = delete;
 
     const std::string& base_url() const { return base_url_; }
     const std::string& baseURL() const { return base_url_; }
@@ -62,6 +68,9 @@ public:
     RecordService& collection(const std::string& id_or_name);
     RecordService& admins() { return collection("_superusers"); }
 
+    FileService& files();
+    const FileService& files() const;
+
     std::chrono::milliseconds timeout{120000};
 
 private:
@@ -70,6 +79,7 @@ private:
     std::shared_ptr<BaseAuthStore> auth_store_;
     std::shared_ptr<HttpTransport> transport_;
     std::unordered_map<std::string, std::unique_ptr<RecordService>> record_services_;
+    std::unique_ptr<FileService> files_;
     bool enable_auto_cancellation_ = true;
     bool enable_auto_clear_auth_store_ = true;
     std::mutex cancel_mutex_;

@@ -2,6 +2,7 @@
 
 #include <pocketbase/error.hpp>
 #include <pocketbase/form.hpp>
+#include <pocketbase/services/file_service.hpp>
 #include <pocketbase/services/record_service.hpp>
 
 #include <cctype>
@@ -49,7 +50,10 @@ Client::Client(std::string base_url,
     : base_url_(std::move(base_url)),
       lang_(std::move(lang)),
       auth_store_(auth_store ? std::move(auth_store) : std::make_shared<BaseAuthStore>()),
-      transport_(transport ? std::move(transport) : default_http_transport()) {}
+      transport_(transport ? std::move(transport) : default_http_transport()),
+      files_(std::make_unique<FileService>(*this)) {}
+
+Client::~Client() = default;
 
 std::string Client::build_url(const std::string& path) const {
     std::string url = base_url_;
@@ -195,6 +199,9 @@ json Client::send(const std::string& path, json options) {
     }
     return data;
 }
+
+FileService& Client::files() { return *files_; }
+const FileService& Client::files() const { return *files_; }
 
 RecordService& Client::collection(const std::string& id_or_name) {
     auto it = record_services_.find(id_or_name);

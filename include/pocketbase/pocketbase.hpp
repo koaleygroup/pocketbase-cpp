@@ -3,6 +3,7 @@
 #include <pocketbase/auth_store.hpp>
 #include <pocketbase/client.hpp>
 #include <pocketbase/services/crud_service.hpp>
+#include <pocketbase/services/file_service.hpp>
 #include <pocketbase/services/record_service.hpp>
 #include <pocketbase/cookie.hpp>
 #include <pocketbase/error.hpp>
