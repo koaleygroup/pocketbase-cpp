@@ -6,6 +6,7 @@ set(POCKETBASE_CATCH2_VERSION "3.16.1" CACHE STRING "Catch2 version to fetch")
 
 find_package(nlohmann_json QUIET)
 if(NOT nlohmann_json_FOUND)
+    set(JSON_Install ON CACHE BOOL "" FORCE)
     FetchContent_Declare(
         nlohmann_json
         GIT_REPOSITORY https://github.com/nlohmann/json.git
@@ -17,7 +18,7 @@ endif()
 
 find_package(httplib QUIET)
 if(NOT httplib_FOUND)
-    set(HTTPLIB_INSTALL OFF CACHE BOOL "" FORCE)
+    set(HTTPLIB_INSTALL ON CACHE BOOL "" FORCE)
     set(HTTPLIB_TEST OFF CACHE BOOL "" FORCE)
     if(POCKETBASE_ENABLE_SSL)
         find_package(OpenSSL QUIET)

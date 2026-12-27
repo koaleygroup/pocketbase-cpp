@@ -9,12 +9,20 @@ target_link_libraries(my_app PRIVATE pocketbase::pocketbase)
 
 ## Installed package
 
-After `cmake --install`, consume the exported target. The install rules and package config are added in the final project setup; until then, add this repository as a subdirectory or install the static library and public headers manually.
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+cmake --install build --prefix /usr/local
+```
+
+Then:
 
 ```cmake
 find_package(pocketbase REQUIRED)
 target_link_libraries(my_app PRIVATE pocketbase::pocketbase)
 ```
+
+The installed package expects `nlohmann_json` and `httplib` to be discoverable by CMake. Installing this project also installs those dependencies when they were fetched during the original build.
 
 ## FetchContent
 
