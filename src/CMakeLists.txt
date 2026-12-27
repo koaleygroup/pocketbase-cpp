@@ -5,4 +5,5 @@ target_sources(pocketbase
         jwt.cpp
         filter.cpp
         form.cpp
+        http.cpp
 )
