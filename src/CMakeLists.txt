@@ -3,4 +3,5 @@ target_sources(pocketbase
         pocketbase.cpp
         error.cpp
         jwt.cpp
+        filter.cpp
 )
