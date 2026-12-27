@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include <pocketbase/auth_store.hpp>
 #include <pocketbase/models.hpp>
 #include <pocketbase/services/crud_service.hpp>
 
@@ -20,6 +21,12 @@ public:
     std::string base_collection_path() const;
     std::string base_crud_path() const override;
     bool is_superusers() const;
+
+    using RecordSubscriptionCallback = std::function<void(const RecordSubscription& event)>;
+    UnsubscribeFunc subscribe(const std::string& topic,
+                              RecordSubscriptionCallback callback,
+                              json options = json::object());
+    void unsubscribe(const std::string& topic = "");
 
     ListResult<RecordModel> get_list(int page = 1, int per_page = 30, json options = json::object());
     ListResult<RecordModel> getList(int page = 1, int perPage = 30, json options = json::object()) {

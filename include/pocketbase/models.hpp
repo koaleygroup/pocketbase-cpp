@@ -128,4 +128,9 @@ struct OTPResponse {
     std::string otp_id;
 };
 
+struct RecordSubscription {
+    std::string action;
+    RecordModel record;
+};
+
 }  // namespace pocketbase

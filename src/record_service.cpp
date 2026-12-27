@@ -4,6 +4,7 @@
 #include <pocketbase/error.hpp>
 #include <pocketbase/form.hpp>
 #include <pocketbase/jwt.hpp>
+#include <pocketbase/services/realtime_service.hpp>
 
 #include <chrono>
 #include <condition_variable>
@@ -141,6 +142,36 @@ std::string RecordService::base_crud_path() const {
 
 bool RecordService::is_superusers() const {
     return collection_id_or_name_ == "_superusers" || collection_id_or_name_ == "_admins";
+}
+
+UnsubscribeFunc RecordService::subscribe(const std::string& topic,
+                                         RecordSubscriptionCallback callback,
+                                         json options) {
+    if (topic.empty()) {
+        throw ClientResponseError(std::string("Missing topic."));
+    }
+    if (!callback) {
+        throw ClientResponseError(std::string("Missing subscription callback."));
+    }
+    return client().realtime().subscribe(
+        collection_id_or_name_ + "/" + topic,
+        [callback = std::move(callback)](const json& data) {
+            RecordSubscription event;
+            event.action = data.value("action", std::string{});
+            if (data.contains("record") && data["record"].is_object()) {
+                event.record = RecordModel(data["record"]);
+            }
+            callback(event);
+        },
+        std::move(options));
+}
+
+void RecordService::unsubscribe(const std::string& topic) {
+    if (!topic.empty()) {
+        client().realtime().unsubscribe(collection_id_or_name_ + "/" + topic);
+        return;
+    }
+    client().realtime().unsubscribe_by_prefix(collection_id_or_name_);
 }
 
 ListResult<RecordModel> RecordService::get_list(int page, int per_page, json options) {
