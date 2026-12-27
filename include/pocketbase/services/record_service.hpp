@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -83,6 +84,17 @@ public:
     std::unique_ptr<Client> impersonate(const std::string& record_id,
                                         int duration,
                                         json options = json::object());
+
+    RecordAuthResponse authWithOAuth2Code(const std::string& provider,
+                                          const std::string& code,
+                                          const std::string& code_verifier,
+                                          const std::string& redirect_url,
+                                          json create_data = json::object(),
+                                          json options = json::object());
+    using OAuth2UrlCallback = std::function<void(const std::string& url)>;
+    RecordAuthResponse authWithOAuth2(const std::string& provider,
+                                      OAuth2UrlCallback url_callback,
+                                      json config = json::object());
 
 private:
     void sync_auth_record_after_update(const RecordModel& record);

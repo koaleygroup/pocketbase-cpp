@@ -1,8 +1,20 @@
 #include <pocketbase/services/record_service.hpp>
 
 #include <pocketbase/client.hpp>
+#include <pocketbase/error.hpp>
 #include <pocketbase/form.hpp>
 #include <pocketbase/jwt.hpp>
+
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
+#include <sstream>
+#include <string_view>
+#include <thread>
+#include <unordered_map>
+#include <vector>
+
+#include <httplib.h>
 
 namespace pocketbase {
 namespace {
@@ -18,6 +30,100 @@ ListResult<RecordModel> to_record_list(const ListResult<json>& list) {
         out.items.emplace_back(item);
     }
     return out;
+}
+
+std::string decode_uri_component(std::string_view value) {
+    std::string out;
+    out.reserve(value.size());
+    for (std::size_t i = 0; i < value.size(); ++i) {
+        if (value[i] == '%' && i + 2 < value.size()) {
+            const auto hex = [](char c) -> int {
+                if (c >= '0' && c <= '9') return c - '0';
+                if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+                if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+                return -1;
+            };
+            const int hi = hex(value[i + 1]);
+            const int lo = hex(value[i + 2]);
+            if (hi >= 0 && lo >= 0) {
+                out.push_back(static_cast<char>((hi << 4) | lo));
+                i += 2;
+                continue;
+            }
+        }
+        out.push_back(value[i] == '+' ? ' ' : value[i]);
+    }
+    return out;
+}
+
+std::string replace_query_params(std::string url, const std::unordered_map<std::string, std::string>& replacements) {
+    std::string url_path = url;
+    std::string query;
+    const auto query_index = url.find('?');
+    if (query_index != std::string::npos) {
+        url_path = url.substr(0, query_index);
+        query = url.substr(query_index + 1);
+    }
+
+    std::unordered_map<std::string, std::string> parsed;
+    std::vector<std::string> order;
+    std::size_t start = 0;
+    while (start <= query.size()) {
+        const auto amp = query.find('&', start);
+        const auto part = query.substr(start, amp == std::string::npos ? std::string::npos : amp - start);
+        if (!part.empty()) {
+            const auto eq = part.find('=');
+            const auto key = decode_uri_component(eq == std::string::npos ? part : part.substr(0, eq));
+            const auto value = eq == std::string::npos ? std::string{} : decode_uri_component(part.substr(eq + 1));
+            if (!parsed.contains(key)) {
+                order.push_back(key);
+            }
+            parsed[key] = value;
+        }
+        if (amp == std::string::npos) {
+            break;
+        }
+        start = amp + 1;
+    }
+
+    for (const auto& [key, value] : replacements) {
+        if (!parsed.contains(key)) {
+            order.push_back(key);
+        }
+        parsed[key] = value;
+    }
+
+    std::string rebuilt;
+    for (const auto& key : order) {
+        if (!rebuilt.empty()) {
+            rebuilt.push_back('&');
+        }
+        rebuilt += encode_uri_component(key);
+        rebuilt.push_back('=');
+        rebuilt += encode_uri_component(parsed[key]);
+    }
+    return rebuilt.empty() ? url_path : url_path + "?" + rebuilt;
+}
+
+struct ParsedOrigin {
+    std::string origin;
+    std::string path;
+};
+
+ParsedOrigin split_origin(const std::string& url) {
+    ParsedOrigin parsed;
+    parsed.origin = url;
+    parsed.path = "/";
+    const auto scheme_pos = url.find("://");
+    if (scheme_pos == std::string::npos) {
+        return parsed;
+    }
+    const auto slash = url.find('/', scheme_pos + 3);
+    if (slash != std::string::npos) {
+        parsed.origin = url.substr(0, slash);
+        parsed.path = url.substr(slash);
+    }
+    return parsed;
 }
 
 }  // namespace
@@ -277,23 +383,21 @@ json RecordService::listExternalAuths(const std::string& record_id, json options
     if (!options.is_object()) {
         options = json::object();
     }
-    options["method"] = "GET";
-    return client().send("/api/collections/" + encode_uri_component(collection_id_or_name_) +
-                             "/records/" + encode_uri_component(record_id) + "/external-auths",
-                         std::move(options));
+    options["filter"] = client().filter("recordRef = {:id}", json{{"id", record_id}});
+    json items = json::array();
+    for (const auto& item : client().collection("_externalAuths").get_full_list(std::move(options))) {
+        items.push_back(item.data());
+    }
+    return items;
 }
 
 bool RecordService::unlinkExternalAuth(const std::string& record_id,
                                        const std::string& provider,
                                        json options) {
-    if (!options.is_object()) {
-        options = json::object();
-    }
-    options["method"] = "DELETE";
-    client().send("/api/collections/" + encode_uri_component(collection_id_or_name_) + "/records/" +
-                      encode_uri_component(record_id) + "/external-auths/" + encode_uri_component(provider),
-                  std::move(options));
-    return true;
+    const auto filter = client().filter("recordRef = {:recordId} && provider = {:provider}",
+                                        json{{"recordId", record_id}, {"provider", provider}});
+    const auto item = client().collection("_externalAuths").get_first_list_item(filter);
+    return client().collection("_externalAuths").delete_one(item.id(), std::move(options));
 }
 
 std::unique_ptr<Client> RecordService::impersonate(const std::string& record_id,
@@ -306,13 +410,228 @@ std::unique_ptr<Client> RecordService::impersonate(const std::string& record_id,
     json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
     body["duration"] = duration;
     options["body"] = body;
-    const auto data = client().send(base_crud_path() + "/" + encode_uri_component(record_id) + "/impersonate",
+    const auto data = client().send(base_collection_path() + "/impersonate/" + encode_uri_component(record_id),
                                     std::move(options));
     auto impersonated = std::make_unique<Client>(client().base_url(), std::make_shared<BaseAuthStore>(),
                                                 client().lang());
     impersonated->auth_store().save(data.value("token", std::string{}),
                                     data.contains("record") ? data["record"] : json(nullptr));
     return impersonated;
+}
+
+RecordAuthResponse RecordService::authWithOAuth2Code(const std::string& provider,
+                                                     const std::string& code,
+                                                     const std::string& code_verifier,
+                                                     const std::string& redirect_url,
+                                                     json create_data,
+                                                     json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "POST";
+    json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
+    body["provider"] = provider;
+    body["code"] = code;
+    body["codeVerifier"] = code_verifier;
+    body["redirectURL"] = redirect_url;
+    if (!create_data.is_null()) {
+        body["createData"] = create_data;
+    }
+    options["body"] = body;
+    return auth_response(client().send(base_collection_path() + "/auth-with-oauth2", std::move(options)));
+}
+
+RecordAuthResponse RecordService::authWithOAuth2(const std::string& provider_name,
+                                                 OAuth2UrlCallback url_callback,
+                                                 json config) {
+    if (!url_callback) {
+        throw ClientResponseError(std::string(
+            "Not in a browser context - please pass a custom urlCallback function."));
+    }
+    if (!config.is_object()) {
+        config = json::object();
+    }
+
+    const auto methods = listAuthMethods();
+    json provider;
+    if (methods.contains("oauth2") && methods["oauth2"].contains("providers")) {
+        for (const auto& item : methods["oauth2"]["providers"]) {
+            if (item.value("name", std::string{}) == provider_name) {
+                provider = item;
+                break;
+            }
+        }
+    }
+    if (!provider.is_object()) {
+        throw ClientResponseError(std::string("Missing or invalid provider \"") + provider_name + "\".");
+    }
+
+    const auto parsed = split_origin(client().build_url("/api/realtime"));
+
+    std::mutex mutex;
+    std::condition_variable cv;
+    std::string client_id;
+    json oauth_event;
+    bool connected = false;
+    bool done = false;
+    std::string error;
+
+    httplib::Client sse(parsed.origin);
+    sse.set_follow_location(true);
+    sse.set_connection_timeout(std::chrono::seconds(15));
+    sse.set_read_timeout(std::chrono::seconds(300));
+#ifdef CPPHTTPLIB_OPENSSL_SUPPORT
+    sse.enable_server_certificate_verification(true);
+#endif
+
+    std::thread worker([&]() {
+        std::string buffer;
+        auto res = sse.Get(parsed.path, [&](const char* data, size_t len) {
+            buffer.append(data, len);
+            std::size_t pos;
+            while ((pos = buffer.find("\n\n")) != std::string::npos) {
+                const auto raw = buffer.substr(0, pos);
+                buffer.erase(0, pos + 2);
+                std::string event = "message";
+                std::string payload;
+                std::string event_id;
+                std::istringstream lines(raw);
+                std::string line;
+                while (std::getline(lines, line)) {
+                    if (!line.empty() && line.back() == '\r') {
+                        line.pop_back();
+                    }
+                    if (line.rfind("id:", 0) == 0) {
+                        event_id = line.substr(3);
+                        if (!event_id.empty() && event_id.front() == ' ') {
+                            event_id.erase(event_id.begin());
+                        }
+                    } else if (line.rfind("event:", 0) == 0) {
+                        event = line.substr(6);
+                        if (!event.empty() && event.front() == ' ') {
+                            event.erase(event.begin());
+                        }
+                    } else if (line.rfind("data:", 0) == 0) {
+                        auto value = line.substr(5);
+                        if (!value.empty() && value.front() == ' ') {
+                            value.erase(value.begin());
+                        }
+                        if (!payload.empty()) {
+                            payload.push_back('\n');
+                        }
+                        payload += value;
+                    }
+                }
+                try {
+                    auto event_data = payload.empty() ? json::object() : json::parse(payload);
+                    std::lock_guard<std::mutex> lock(mutex);
+                    if (event == "PB_CONNECT") {
+                        client_id = !event_id.empty() ? event_id : event_data.value("clientId", std::string{});
+                        connected = !client_id.empty();
+                        cv.notify_all();
+                    } else if (event == "@oauth2") {
+                        oauth_event = event_data;
+                        done = true;
+                        cv.notify_all();
+                        return false;
+                    }
+                } catch (...) {
+                }
+            }
+            return true;
+        });
+        std::lock_guard<std::mutex> lock(mutex);
+        if (!done) {
+            if (!res) {
+                error = "realtime connection interrupted";
+            } else if (!connected) {
+                error = "Failed to establish realtime connection.";
+            } else {
+                error = "realtime connection interrupted";
+            }
+            done = true;
+            cv.notify_all();
+        }
+        (void)res;
+    });
+
+    auto cleanup = [&]() {
+        sse.stop();
+        if (worker.joinable()) {
+            worker.join();
+        }
+    };
+
+    try {
+        {
+            std::unique_lock<std::mutex> lock(mutex);
+            cv.wait_for(lock, std::chrono::seconds(15), [&] { return connected || done; });
+            if (!connected) {
+                throw ClientResponseError(error.empty() ? std::string("EventSource connect took too long.") : error);
+            }
+        }
+
+        json subscribe_opts = {
+            {"method", "POST"},
+            {"body", {{"clientId", client_id}, {"subscriptions", json::array({"@oauth2"})}}},
+        };
+        client().send("/api/realtime", subscribe_opts);
+
+        const auto redirect = client().build_url("/api/oauth2-redirect");
+        std::unordered_map<std::string, std::string> replacements{{"state", client_id}};
+        if (config.contains("scopes") && config["scopes"].is_array() && !config["scopes"].empty()) {
+            std::string scopes;
+            for (const auto& scope : config["scopes"]) {
+                if (!scope.is_string()) {
+                    continue;
+                }
+                if (!scopes.empty()) {
+                    scopes.push_back(' ');
+                }
+                scopes += scope.get<std::string>();
+            }
+            if (!scopes.empty()) {
+                replacements["scope"] = scopes;
+            }
+        }
+        const auto auth_url = replace_query_params(
+            provider.value("authURL", provider.value("authUrl", std::string{})) + redirect, replacements);
+        url_callback(auth_url);
+
+        {
+            std::unique_lock<std::mutex> lock(mutex);
+            cv.wait(lock, [&] { return done; });
+        }
+        cleanup();
+
+        if (!error.empty()) {
+            throw ClientResponseError(error);
+        }
+        if (oauth_event.value("state", std::string{}) != client_id) {
+            throw ClientResponseError(std::string("State parameters don't match."));
+        }
+        if ((oauth_event.contains("error") && !oauth_event["error"].is_null() &&
+             !(oauth_event["error"].is_string() && oauth_event["error"].get<std::string>().empty())) ||
+            oauth_event.value("code", std::string{}).empty()) {
+            throw ClientResponseError(std::string("OAuth2 redirect error or missing code: ") +
+                                      oauth_event.value("error", std::string{}));
+        }
+
+        json options = config;
+        options.erase("provider");
+        options.erase("scopes");
+        options.erase("createData");
+        options.erase("urlCallback");
+        return authWithOAuth2Code(provider.value("name", provider_name),
+                                  oauth_event.value("code", std::string{}),
+                                  provider.value("codeVerifier", std::string{}),
+                                  redirect,
+                                  config.contains("createData") ? config["createData"] : json::object(),
+                                  options);
+    } catch (...) {
+        cleanup();
+        throw;
+    }
 }
 
 void RecordService::sync_auth_record_after_delete(const std::string& id) {
