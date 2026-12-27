@@ -6,7 +6,7 @@ namespace pb {
 
 SettingsService::SettingsService(PocketBase& client) : client_(&client) {}
 
-json SettingsService::get_all(json options) {
+json SettingsService::getAll(json options) {
     if (!options.is_object()) {
         options = json::object();
     }
@@ -23,7 +23,7 @@ json SettingsService::update(json body, json options) {
     return client_->send("/api/settings", std::move(options));
 }
 
-bool SettingsService::test_s3(const std::string& filesystem, json options) {
+bool SettingsService::testS3(const std::string& filesystem, json options) {
     if (!options.is_object()) {
         options = json::object();
     }
@@ -35,10 +35,10 @@ bool SettingsService::test_s3(const std::string& filesystem, json options) {
     return true;
 }
 
-bool SettingsService::test_email(const std::string& collection_id_or_name,
-                                 const std::string& to_email,
-                                 const std::string& email_template,
-                                 json options) {
+bool SettingsService::testEmail(const std::string& collection_id_or_name,
+                                const std::string& to_email,
+                                const std::string& email_template,
+                                json options) {
     if (!options.is_object()) {
         options = json::object();
     }
@@ -52,12 +52,12 @@ bool SettingsService::test_email(const std::string& collection_id_or_name,
     return true;
 }
 
-json SettingsService::generate_apple_client_secret(const std::string& client_id,
-                                                   const std::string& team_id,
-                                                   const std::string& key_id,
-                                                   const std::string& private_key,
-                                                   int duration,
-                                                   json options) {
+json SettingsService::generateAppleClientSecret(const std::string& client_id,
+                                                const std::string& team_id,
+                                                const std::string& key_id,
+                                                const std::string& private_key,
+                                                int duration,
+                                                json options) {
     if (!options.is_object()) {
         options = json::object();
     }

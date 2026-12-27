@@ -26,20 +26,16 @@ public:
     RealtimeService(const RealtimeService&) = delete;
     RealtimeService& operator=(const RealtimeService&) = delete;
 
-    const std::string& client_id() const { return client_id_; }
     const std::string& clientId() const { return client_id_; }
-    bool is_connected() const;
-    bool isConnected() const { return is_connected(); }
+    bool isConnected() const;
 
-    std::function<void(const std::vector<std::string>& active_subscriptions)> on_disconnect;
     std::function<void(const std::vector<std::string>& active_subscriptions)> onDisconnect;
 
     UnsubscribeFunc subscribe(const std::string& topic,
                               RealtimeCallback callback,
                               json options = json::object());
     void unsubscribe(const std::string& topic = "");
-    void unsubscribe_by_prefix(const std::string& key_prefix);
-    void unsubscribeByPrefix(const std::string& keyPrefix) { unsubscribe_by_prefix(keyPrefix); }
+    void unsubscribeByPrefix(const std::string& key_prefix);
 
 private:
     struct Listener {
@@ -49,16 +45,16 @@ private:
 
     void connect();
     void disconnect(bool from_reconnect = false);
-    void init_connect();
-    void connect_error(const std::string& message);
-    void submit_subscriptions();
-    void send_subscriptions();
-    void handle_message(const SseMessage& message);
-    json parse_data(const std::string& payload) const;
-    std::string subscription_key(const std::string& topic, json options) const;
-    std::vector<std::string> subscription_keys() const;
-    bool has_listeners() const;
-    bool has_unsent_subscriptions() const;
+    void initConnect();
+    void connectError(const std::string& message);
+    void submitSubscriptions();
+    void sendSubscriptions();
+    void handleMessage(const SseMessage& message);
+    json parseData(const std::string& payload) const;
+    std::string subscriptionKey(const std::string& topic, json options) const;
+    std::vector<std::string> subscriptionKeys() const;
+    bool hasListeners() const;
+    bool hasUnsentSubscriptions() const;
 
     PocketBase* client_;
     std::string client_id_;

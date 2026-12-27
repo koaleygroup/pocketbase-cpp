@@ -8,7 +8,7 @@ namespace pb {
 
 LogService::LogService(PocketBase& client) : client_(&client) {}
 
-ListResult<LogModel> LogService::get_list(int page, int per_page, json options) {
+ListResult<LogModel> LogService::getList(int page, int per_page, json options) {
     if (!options.is_object()) {
         options = json::object();
     }
@@ -18,12 +18,12 @@ ListResult<LogModel> LogService::get_list(int page, int per_page, json options) 
     }
     options["query"]["page"] = page;
     options["query"]["perPage"] = per_page;
-    return ListResult<LogModel>::from_json(client_->send("/api/logs", std::move(options)));
+    return ListResult<LogModel>::fromJson(client_->send("/api/logs", std::move(options)));
 }
 
-LogModel LogService::get_one(const std::string& id, json options) {
+LogModel LogService::getOne(const std::string& id, json options) {
     if (id.empty()) {
-        throw ClientResponseError(client_->build_url("/api/logs/"), 404,
+        throw ClientResponseError(client_->buildURL("/api/logs/"), 404,
                                   json{{"code", 404},
                                        {"message", "Missing required log id."},
                                        {"data", json::object()}});
@@ -32,10 +32,10 @@ LogModel LogService::get_one(const std::string& id, json options) {
         options = json::object();
     }
     options["method"] = "GET";
-    return LogModel(client_->send("/api/logs/" + encode_uri_component(id), std::move(options)));
+    return LogModel(client_->send("/api/logs/" + encodeURIComponent(id), std::move(options)));
 }
 
-json LogService::get_stats(json options) {
+json LogService::getStats(json options) {
     if (!options.is_object()) {
         options = json::object();
     }

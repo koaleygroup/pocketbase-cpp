@@ -24,9 +24,9 @@ struct PreparedBody {
     std::vector<FileAttachment> files;
 };
 
-std::string encode_uri_component(std::string_view value);
-std::string serialize_query_params(const json& params);
-json normalize_send_options(json options);
-PreparedBody prepare_body(const json& body, const json& files = json());
+std::string encodeURIComponent(std::string_view value);
+std::string serializeQueryParams(const json& params);
+json normalizeSendOptions(json options);
+PreparedBody prepareBody(const json& body, const json& files = json());
 
 }  // namespace pb

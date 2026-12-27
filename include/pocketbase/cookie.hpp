@@ -16,9 +16,9 @@ struct CookieSerializeOptions {
     std::string same_site = "Strict";
 };
 
-std::map<std::string, std::string> cookie_parse(const std::string& header);
-std::string cookie_serialize(const std::string& name,
-                             const std::string& value,
-                             const CookieSerializeOptions& options = {});
+std::map<std::string, std::string> cookieParse(const std::string& header);
+std::string cookieSerialize(const std::string& name,
+                            const std::string& value,
+                            const CookieSerializeOptions& options = {});
 
 }  // namespace pb

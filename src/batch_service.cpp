@@ -6,14 +6,14 @@
 namespace pb {
 namespace {
 
-bool is_file_value(const json& value) {
+bool isFileValue(const json& value) {
     if (value.is_object() && (value.contains("path") || value.contains("content") || value.value("__file", false))) {
         return true;
     }
     return false;
 }
 
-FileAttachment to_attachment(const std::string& field, const json& value) {
+FileAttachment toAttachment(const std::string& field, const json& value) {
     FileAttachment file;
     file.field = field;
     if (value.is_string()) {
@@ -48,8 +48,8 @@ void SubBatchService::upsert(json body, json options) {
     options["body"] = std::move(body);
     BatchRequest request;
     request.method = "PUT";
-    request.url = "/api/collections/" + encode_uri_component(collection_id_or_name_) + "/records";
-    prepare_request(request, std::move(options));
+    request.url = "/api/collections/" + encodeURIComponent(collection_id_or_name_) + "/records";
+    prepareRequest(request, std::move(options));
     requests_->push_back(std::move(request));
 }
 
@@ -60,8 +60,8 @@ void SubBatchService::create(json body, json options) {
     options["body"] = std::move(body);
     BatchRequest request;
     request.method = "POST";
-    request.url = "/api/collections/" + encode_uri_component(collection_id_or_name_) + "/records";
-    prepare_request(request, std::move(options));
+    request.url = "/api/collections/" + encodeURIComponent(collection_id_or_name_) + "/records";
+    prepareRequest(request, std::move(options));
     requests_->push_back(std::move(request));
 }
 
@@ -72,31 +72,31 @@ void SubBatchService::update(const std::string& id, json body, json options) {
     options["body"] = std::move(body);
     BatchRequest request;
     request.method = "PATCH";
-    request.url = "/api/collections/" + encode_uri_component(collection_id_or_name_) + "/records/" +
-                  encode_uri_component(id);
-    prepare_request(request, std::move(options));
+    request.url = "/api/collections/" + encodeURIComponent(collection_id_or_name_) + "/records/" +
+                  encodeURIComponent(id);
+    prepareRequest(request, std::move(options));
     requests_->push_back(std::move(request));
 }
 
-void SubBatchService::delete_one(const std::string& id, json options) {
+void SubBatchService::deleteOne(const std::string& id, json options) {
     if (!options.is_object()) {
         options = json::object();
     }
     BatchRequest request;
     request.method = "DELETE";
-    request.url = "/api/collections/" + encode_uri_component(collection_id_or_name_) + "/records/" +
-                  encode_uri_component(id);
-    prepare_request(request, std::move(options));
+    request.url = "/api/collections/" + encodeURIComponent(collection_id_or_name_) + "/records/" +
+                  encodeURIComponent(id);
+    prepareRequest(request, std::move(options));
     requests_->push_back(std::move(request));
 }
 
-void SubBatchService::prepare_request(BatchRequest& request, json options) {
-    options = normalize_send_options(std::move(options));
+void SubBatchService::prepareRequest(BatchRequest& request, json options) {
+    options = normalizeSendOptions(std::move(options));
     request.headers = options.contains("headers") && options["headers"].is_object() ? options["headers"]
                                                                                     : json::object();
     request.json_body = json::object();
 
-    const auto query = serialize_query_params(options.value("query", json::object()));
+    const auto query = serializeQueryParams(options.value("query", json::object()));
     if (!query.empty()) {
         request.url += (request.url.find('?') == std::string::npos ? "?" : "&") + query;
     }
@@ -116,15 +116,15 @@ void SubBatchService::prepare_request(BatchRequest& request, json options) {
 
     for (auto it = body.begin(); it != body.end(); ++it) {
         const auto& value = it.value();
-        if (is_file_value(value)) {
-            request.files.push_back(to_attachment(it.key(), value));
+        if (isFileValue(value)) {
+            request.files.push_back(toAttachment(it.key(), value));
             continue;
         }
         if (value.is_array()) {
             json found_files = json::array();
             json found_regular = json::array();
             for (const auto& item : value) {
-                if (is_file_value(item)) {
+                if (isFileValue(item)) {
                     found_files.push_back(item);
                 } else {
                     found_regular.push_back(item);
@@ -132,7 +132,7 @@ void SubBatchService::prepare_request(BatchRequest& request, json options) {
             }
             if (!found_files.empty() && found_files.size() == value.size()) {
                 for (const auto& file : found_files) {
-                    request.files.push_back(to_attachment(it.key(), file));
+                    request.files.push_back(toAttachment(it.key(), file));
                 }
             } else {
                 request.json_body[it.key()] = found_regular;
@@ -142,7 +142,7 @@ void SubBatchService::prepare_request(BatchRequest& request, json options) {
                         file_key.push_back('+');
                     }
                     for (const auto& file : found_files) {
-                        request.files.push_back(to_attachment(file_key, file));
+                        request.files.push_back(toAttachment(file_key, file));
                     }
                 }
             }

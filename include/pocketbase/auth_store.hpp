@@ -23,34 +23,21 @@ public:
     const AuthRecord& record() const;
     const AuthRecord& model() const { return record(); }
 
-    bool is_valid() const;
-    bool isValid() const { return is_valid(); }
-    bool is_superuser() const;
-    bool isSuperuser() const { return is_superuser(); }
-    bool is_admin() const { return is_superuser(); }
-    bool isAdmin() const { return is_superuser(); }
+    bool isValid() const;
+    bool isSuperuser() const;
+    bool isAdmin() const { return isSuperuser(); }
 
     virtual void save(const std::string& token, const AuthRecord& record = nullptr);
     virtual void clear();
 
-    void load_from_cookie(const std::string& cookie, const std::string& key = "pb_auth");
-    void loadFromCookie(const std::string& cookie, const std::string& key = "pb_auth") {
-        load_from_cookie(cookie, key);
-    }
-    std::string export_to_cookie(const CookieSerializeOptions& options = {},
-                                 const std::string& key = "pb_auth") const;
+    void loadFromCookie(const std::string& cookie, const std::string& key = "pb_auth");
     std::string exportToCookie(const CookieSerializeOptions& options = {},
-                               const std::string& key = "pb_auth") const {
-        return export_to_cookie(options, key);
-    }
+                               const std::string& key = "pb_auth") const;
 
-    UnsubscribeFunc on_change(OnStoreChangeFunc callback, bool fire_immediately = false);
-    UnsubscribeFunc onChange(OnStoreChangeFunc callback, bool fire_immediately = false) {
-        return on_change(std::move(callback), fire_immediately);
-    }
+    UnsubscribeFunc onChange(OnStoreChangeFunc callback, bool fire_immediately = false);
 
 protected:
-    virtual void trigger_change();
+    virtual void triggerChange();
 
     mutable std::mutex mutex_;
     std::string token_;
@@ -71,7 +58,7 @@ public:
     const std::string& path() const { return path_; }
 
 private:
-    void persist_locked() const;
+    void persistLocked() const;
     void load();
 
     std::string path_;

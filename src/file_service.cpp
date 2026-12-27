@@ -7,17 +7,17 @@ namespace pb {
 
 FileService::FileService(PocketBase& client) : client_(&client) {}
 
-std::string FileService::get_url(const json& record,
-                                 const std::string& filename,
-                                 json query_params) const {
+std::string FileService::getURL(const json& record,
+                                const std::string& filename,
+                                json query_params) const {
     const auto collection = record.value("collectionId", record.value("collectionName", std::string{}));
     const auto id = record.value("id", std::string{});
     if (filename.empty() || id.empty() || collection.empty()) {
         return {};
     }
 
-    std::string result = client_->build_url("/api/files/" + encode_uri_component(collection) + "/" +
-                                            encode_uri_component(id) + "/" + encode_uri_component(filename));
+    std::string result = client_->buildURL("/api/files/" + encodeURIComponent(collection) + "/" +
+                                           encodeURIComponent(id) + "/" + encodeURIComponent(filename));
 
     if (!query_params.is_object()) {
         query_params = json::object();
@@ -27,14 +27,14 @@ std::string FileService::get_url(const json& record,
         query_params.erase("download");
     }
 
-    const auto params = serialize_query_params(query_params);
+    const auto params = serializeQueryParams(query_params);
     if (!params.empty()) {
         result += (result.find('?') == std::string::npos ? "?" : "&") + params;
     }
     return result;
 }
 
-std::string FileService::get_token(json options) {
+std::string FileService::getToken(json options) {
     if (!options.is_object()) {
         options = json::object();
     }

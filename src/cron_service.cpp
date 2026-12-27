@@ -7,7 +7,7 @@ namespace pb {
 
 CronService::CronService(PocketBase& client) : client_(&client) {}
 
-std::vector<CronJob> CronService::get_full_list(json options) {
+std::vector<CronJob> CronService::getFullList(json options) {
     if (!options.is_object()) {
         options = json::object();
     }
@@ -28,7 +28,7 @@ bool CronService::run(const std::string& job_id, json options) {
         options = json::object();
     }
     options["method"] = "POST";
-    client_->send("/api/crons/" + encode_uri_component(job_id), std::move(options));
+    client_->send("/api/crons/" + encodeURIComponent(job_id), std::move(options));
     return true;
 }
 

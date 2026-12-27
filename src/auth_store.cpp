@@ -22,17 +22,17 @@ const AuthRecord& BaseAuthStore::record() const {
     return record_;
 }
 
-bool BaseAuthStore::is_valid() const {
+bool BaseAuthStore::isValid() const {
     std::lock_guard<std::mutex> lock(mutex_);
-    return is_token_valid(token_);
+    return isTokenValid(token_);
 }
 
-bool BaseAuthStore::is_superuser() const {
+bool BaseAuthStore::isSuperuser() const {
     std::lock_guard<std::mutex> lock(mutex_);
     if (token_.empty()) {
         return false;
     }
-    const auto payload = get_token_payload(token_);
+    const auto payload = getTokenPayload(token_);
     if (payload.value("collectionId", std::string{}) == "pbc_3142635823" ||
         payload.value("type", std::string{}) == "admin") {
         return true;
@@ -52,7 +52,7 @@ void BaseAuthStore::save(const std::string& token, const AuthRecord& record) {
         token_ = token;
         record_ = record.is_null() ? json(nullptr) : record;
     }
-    trigger_change();
+    triggerChange();
 }
 
 void BaseAuthStore::clear() {
@@ -61,10 +61,10 @@ void BaseAuthStore::clear() {
         token_.clear();
         record_ = nullptr;
     }
-    trigger_change();
+    triggerChange();
 }
 
-UnsubscribeFunc BaseAuthStore::on_change(OnStoreChangeFunc callback, bool fire_immediately) {
+UnsubscribeFunc BaseAuthStore::onChange(OnStoreChangeFunc callback, bool fire_immediately) {
     std::size_t id = 0;
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -82,8 +82,8 @@ UnsubscribeFunc BaseAuthStore::on_change(OnStoreChangeFunc callback, bool fire_i
     };
 }
 
-void BaseAuthStore::load_from_cookie(const std::string& cookie, const std::string& key) {
-    const auto parsed = cookie_parse(cookie);
+void BaseAuthStore::loadFromCookie(const std::string& cookie, const std::string& key) {
+    const auto parsed = cookieParse(cookie);
     json data = json::object();
     auto it = parsed.find(key);
     if (it != parsed.end() && !it->second.empty()) {
@@ -106,8 +106,8 @@ void BaseAuthStore::load_from_cookie(const std::string& cookie, const std::strin
     save(token, record);
 }
 
-std::string BaseAuthStore::export_to_cookie(const CookieSerializeOptions& options,
-                                            const std::string& key) const {
+std::string BaseAuthStore::exportToCookie(const CookieSerializeOptions& options,
+                                          const std::string& key) const {
     CookieSerializeOptions merged;
     merged.secure = true;
     merged.http_only = true;
@@ -118,7 +118,7 @@ std::string BaseAuthStore::export_to_cookie(const CookieSerializeOptions& option
         merged.path = "/";
     }
 
-    const auto payload = get_token_payload(token());
+    const auto payload = getTokenPayload(token());
     if (payload.contains("exp") && payload["exp"].is_number()) {
         const auto exp = payload["exp"].get<std::time_t>();
         std::tm tm{};
@@ -136,7 +136,7 @@ std::string BaseAuthStore::export_to_cookie(const CookieSerializeOptions& option
         {"token", token()},
         {"record", record().is_null() ? json(nullptr) : record()},
     };
-    auto result = cookie_serialize(key, raw.dump(), merged);
+    auto result = cookieSerialize(key, raw.dump(), merged);
     if (raw["record"].is_object() && result.size() > 4096) {
         json slim = {
             {"id", raw["record"].value("id", json(nullptr))},
@@ -148,7 +148,7 @@ std::string BaseAuthStore::export_to_cookie(const CookieSerializeOptions& option
             }
         }
         raw["record"] = slim;
-        result = cookie_serialize(key, raw.dump(), merged);
+        result = cookieSerialize(key, raw.dump(), merged);
     }
     return result;
 }
@@ -159,15 +159,15 @@ FileAuthStore::FileAuthStore(std::string path) : path_(std::move(path)) {
 
 void FileAuthStore::save(const std::string& token, const AuthRecord& record) {
     BaseAuthStore::save(token, record);
-    persist_locked();
+    persistLocked();
 }
 
 void FileAuthStore::clear() {
     BaseAuthStore::clear();
-    persist_locked();
+    persistLocked();
 }
 
-void FileAuthStore::persist_locked() const {
+void FileAuthStore::persistLocked() const {
     json data = {
         {"token", token()},
         {"record", record().is_null() ? json(nullptr) : record()},
@@ -195,7 +195,7 @@ void FileAuthStore::load() {
     }
 }
 
-void BaseAuthStore::trigger_change() {
+void BaseAuthStore::triggerChange() {
     std::vector<OnStoreChangeFunc> callbacks;
     std::string token;
     AuthRecord record;

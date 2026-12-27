@@ -15,7 +15,7 @@ struct ParsedUrl {
     std::string path;
 };
 
-ParsedUrl parse_url(const std::string& url) {
+ParsedUrl parseURL(const std::string& url) {
     ParsedUrl parsed;
     parsed.origin = url;
     parsed.path = "/";
@@ -31,7 +31,7 @@ ParsedUrl parse_url(const std::string& url) {
     return parsed;
 }
 
-std::string trim_sse_value(std::string value) {
+std::string trimSseValue(std::string value) {
     if (!value.empty() && value.front() == ' ') {
         value.erase(value.begin());
     }
@@ -59,7 +59,7 @@ void HttplibSseTransport::start(const std::string& url,
                                 std::function<void(const std::string& error)> on_error) {
     stop();
 
-    const auto parsed = parse_url(url);
+    const auto parsed = parseURL(url);
     auto client = std::make_unique<httplib::Client>(parsed.origin);
     client->set_follow_location(true);
     client->set_connection_timeout(std::chrono::seconds(15));
@@ -108,11 +108,11 @@ void HttplibSseTransport::start(const std::string& url,
                     continue;
                 }
                 if (line.rfind("id:", 0) == 0) {
-                    current.id = trim_sse_value(line.substr(3));
+                    current.id = trimSseValue(line.substr(3));
                 } else if (line.rfind("event:", 0) == 0) {
-                    current.event = trim_sse_value(line.substr(6));
+                    current.event = trimSseValue(line.substr(6));
                 } else if (line.rfind("data:", 0) == 0) {
-                    auto value = trim_sse_value(line.substr(5));
+                    auto value = trimSseValue(line.substr(5));
                     if (!current.data.empty()) {
                         current.data.push_back('\n');
                     }
@@ -149,7 +149,7 @@ void HttplibSseTransport::stop() {
     impl_->client.reset();
 }
 
-std::shared_ptr<SseTransport> default_sse_transport() {
+std::shared_ptr<SseTransport> defaultSseTransport() {
     return std::make_shared<HttplibSseTransport>();
 }
 

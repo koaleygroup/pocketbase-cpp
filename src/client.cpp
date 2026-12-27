@@ -19,7 +19,7 @@
 namespace pb {
 namespace {
 
-std::string header_value(const json& headers, const std::string& name) {
+std::string headerValue(const json& headers, const std::string& name) {
     if (!headers.is_object()) {
         return {};
     }
@@ -39,7 +39,7 @@ std::string header_value(const json& headers, const std::string& name) {
     return {};
 }
 
-json parse_response_body(const std::string& body) {
+json parseResponseBody(const std::string& body) {
     if (body.empty()) {
         return json::object();
     }
@@ -60,8 +60,8 @@ PocketBase::PocketBase(std::string base_url,
     : base_url_(std::move(base_url)),
       lang_(std::move(lang)),
       auth_store_(auth_store ? std::move(auth_store) : std::make_shared<BaseAuthStore>()),
-      transport_(transport ? std::move(transport) : default_http_transport()),
-      sse_transport_(sse_transport ? std::move(sse_transport) : default_sse_transport()),
+      transport_(transport ? std::move(transport) : defaultHttpTransport()),
+      sse_transport_(sse_transport ? std::move(sse_transport) : defaultSseTransport()),
       files_(std::make_unique<FileService>(*this)),
       collections_(std::make_unique<CollectionService>(*this)),
       logs_(std::make_unique<LogService>(*this)),
@@ -74,7 +74,7 @@ PocketBase::PocketBase(std::string base_url,
 
 PocketBase::~PocketBase() = default;
 
-std::string PocketBase::build_url(const std::string& path) const {
+std::string PocketBase::buildURL(const std::string& path) const {
     std::string url = base_url_;
     if (!path.empty()) {
         if (!url.empty() && url.back() != '/') {
@@ -85,12 +85,12 @@ std::string PocketBase::build_url(const std::string& path) const {
     return url;
 }
 
-PocketBase& PocketBase::auto_cancellation(bool enable) {
+PocketBase& PocketBase::autoCancellation(bool enable) {
     enable_auto_cancellation_ = enable;
     return *this;
 }
 
-PocketBase& PocketBase::cancel_request(const std::string& request_key) {
+PocketBase& PocketBase::cancelRequest(const std::string& request_key) {
     {
         std::lock_guard<std::mutex> lock(cancel_mutex_);
         pending_requests_.erase(request_key);
@@ -99,26 +99,26 @@ PocketBase& PocketBase::cancel_request(const std::string& request_key) {
     return *this;
 }
 
-PocketBase& PocketBase::cancel_all_requests() {
+PocketBase& PocketBase::cancelAllRequests() {
     {
         std::lock_guard<std::mutex> lock(cancel_mutex_);
         pending_requests_.clear();
     }
-    transport_->cancel_all();
+    transport_->cancelAll();
     return *this;
 }
 
-PocketBase& PocketBase::auto_clear_auth_store(bool enable) {
+PocketBase& PocketBase::autoClearAuthStore(bool enable) {
     enable_auto_clear_auth_store_ = enable;
     return *this;
 }
 
 json PocketBase::send(const std::string& path, json options) {
-    options = normalize_send_options(std::move(options));
-    std::string url = build_url(path);
+    options = normalizeSendOptions(std::move(options));
+    std::string url = buildURL(path);
 
-    if (before_send) {
-        auto result = before_send(url, options);
+    if (beforeSend) {
+        auto result = beforeSend(url, options);
         if (result.is_object()) {
             if (result.contains("url") && result["url"].is_string()) {
                 url = result["url"].get<std::string>();
@@ -127,10 +127,10 @@ json PocketBase::send(const std::string& path, json options) {
                 options = result["options"];
             }
         }
-        options = normalize_send_options(std::move(options));
+        options = normalizeSendOptions(std::move(options));
     }
 
-    const auto query = serialize_query_params(options.value("query", json::object()));
+    const auto query = serializeQueryParams(options.value("query", json::object()));
     if (!query.empty()) {
         url += (url.find('?') == std::string::npos ? "?" : "&") + query;
     }
@@ -138,19 +138,19 @@ json PocketBase::send(const std::string& path, json options) {
     const auto method = options.value("method", std::string("GET"));
     const json body = options.contains("body") ? options["body"] : json();
     const json files = options.contains("files") ? options["files"] : json();
-    const auto prepared = prepare_body(body, files);
+    const auto prepared = prepareBody(body, files);
 
     json headers = options.contains("headers") && options["headers"].is_object()
                        ? options["headers"]
                        : json::object();
 
-    if (!prepared.multipart && header_value(headers, "Content-Type").empty()) {
+    if (!prepared.multipart && headerValue(headers, "Content-Type").empty()) {
         headers["Content-Type"] = "application/json";
     }
-    if (header_value(headers, "Accept-Language").empty()) {
+    if (headerValue(headers, "Accept-Language").empty()) {
         headers["Accept-Language"] = lang_;
     }
-    if (!auth_store_->token().empty() && header_value(headers, "Authorization").empty()) {
+    if (!auth_store_->token().empty() && headerValue(headers, "Authorization").empty()) {
         headers["Authorization"] = auth_store_->token();
     }
 
@@ -173,7 +173,7 @@ json PocketBase::send(const std::string& path, json options) {
         request_key = method + " " + path;
     }
     if (request_key && !request_key->empty()) {
-        cancel_request(*request_key);
+        cancelRequest(*request_key);
         request.request_key = *request_key;
         std::lock_guard<std::mutex> lock(cancel_mutex_);
         pending_requests_[*request_key] = *request_key;
@@ -204,14 +204,14 @@ json PocketBase::send(const std::string& path, json options) {
         pending_requests_.erase(*request_key);
     }
 
-    json data = parse_response_body(response.body);
-    if (after_send) {
-        data = after_send(response, data, options);
+    json data = parseResponseBody(response.body);
+    if (afterSend) {
+        data = afterSend(response, data, options);
     }
     if (response.status >= 400) {
         if (enable_auto_clear_auth_store_ && response.status == 401 &&
             !auth_store_->token().empty() &&
-            header_value(headers, "Authorization") == auth_store_->token()) {
+            headerValue(headers, "Authorization") == auth_store_->token()) {
             auth_store_->clear();
         }
         throw ClientResponseError(url, response.status, data);
@@ -238,12 +238,8 @@ const SQLService& PocketBase::sql() const { return *sql_; }
 RealtimeService& PocketBase::realtime() { return *realtime_; }
 const RealtimeService& PocketBase::realtime() const { return *realtime_; }
 
-std::unique_ptr<BatchService> PocketBase::create_batch() {
-    return std::make_unique<BatchService>(*this);
-}
-
 std::unique_ptr<BatchService> PocketBase::createBatch() {
-    return create_batch();
+    return std::make_unique<BatchService>(*this);
 }
 
 RecordService& PocketBase::collection(const std::string& id_or_name) {

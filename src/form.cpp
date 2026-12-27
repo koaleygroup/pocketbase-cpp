@@ -7,7 +7,7 @@
 namespace pb {
 namespace {
 
-bool is_reserved_option_key(std::string_view key) {
+bool isReservedOptionKey(std::string_view key) {
     static constexpr std::string_view reserved[] = {
         "method", "headers", "body", "query", "params", "files",
         "requestKey", "$cancelKey", "$autoCancel",
@@ -20,23 +20,23 @@ bool is_reserved_option_key(std::string_view key) {
     return false;
 }
 
-std::string filename_from_path(const std::string& path) {
+std::string filenameFromPath(const std::string& path) {
     return std::filesystem::path(path).filename().string();
 }
 
-void append_file(PreparedBody& prepared, const std::string& field, const json& value) {
+void appendFile(PreparedBody& prepared, const std::string& field, const json& value) {
     FileAttachment file;
     file.field = field;
     if (value.is_string()) {
         file.path = value.get<std::string>();
-        file.filename = filename_from_path(file.path);
+        file.filename = filenameFromPath(file.path);
     } else if (value.is_object()) {
         file.path = value.value("path", std::string{});
-        file.filename = value.value("filename", filename_from_path(file.path));
+        file.filename = value.value("filename", filenameFromPath(file.path));
         file.content_type = value.value("contentType", value.value("content_type", std::string{}));
         file.content = value.value("content", std::string{});
         if (file.filename.empty() && !file.path.empty()) {
-            file.filename = filename_from_path(file.path);
+            file.filename = filenameFromPath(file.path);
         }
         if (file.filename.empty()) {
             file.filename = "file";
@@ -48,14 +48,14 @@ void append_file(PreparedBody& prepared, const std::string& field, const json& v
     prepared.multipart = true;
 }
 
-void collect_files_from_body(PreparedBody& prepared, const json& body) {
+void collectFilesFromBody(PreparedBody& prepared, const json& body) {
     if (!body.is_object()) {
         return;
     }
     for (auto it = body.begin(); it != body.end(); ++it) {
         const auto& value = it.value();
         if (value.is_object() && (value.contains("path") || value.contains("content") || value.value("__file", false))) {
-            append_file(prepared, it.key(), value);
+            appendFile(prepared, it.key(), value);
         } else if (value.is_array()) {
             bool all_files = !value.empty();
             for (const auto& item : value) {
@@ -71,7 +71,7 @@ void collect_files_from_body(PreparedBody& prepared, const json& body) {
     }
 }
 
-std::string field_to_string(const json& value) {
+std::string fieldToString(const json& value) {
     if (value.is_string()) {
         return value.get<std::string>();
     }
@@ -86,7 +86,7 @@ std::string field_to_string(const json& value) {
 
 }  // namespace
 
-std::string encode_uri_component(std::string_view value) {
+std::string encodeURIComponent(std::string_view value) {
     std::ostringstream out;
     out << std::hex << std::uppercase;
     for (unsigned char c : value) {
@@ -103,7 +103,7 @@ std::string encode_uri_component(std::string_view value) {
     return out.str();
 }
 
-std::string serialize_query_params(const json& params) {
+std::string serializeQueryParams(const json& params) {
     if (!params.is_object() || params.empty()) {
         return {};
     }
@@ -115,7 +115,7 @@ std::string serialize_query_params(const json& params) {
             out << '&';
         }
         first = false;
-        out << encode_uri_component(key) << '=' << encode_uri_component(value);
+        out << encodeURIComponent(key) << '=' << encodeURIComponent(value);
     };
 
     for (auto it = params.begin(); it != params.end(); ++it) {
@@ -141,7 +141,7 @@ std::string serialize_query_params(const json& params) {
     return out.str();
 }
 
-json normalize_send_options(json options) {
+json normalizeSendOptions(json options) {
     if (!options.is_object()) {
         options = json::object();
     }
@@ -161,7 +161,7 @@ json normalize_send_options(json options) {
 
     json leftover = json::object();
     for (auto it = options.begin(); it != options.end(); ++it) {
-        if (!is_reserved_option_key(it.key())) {
+        if (!isReservedOptionKey(it.key())) {
             leftover[it.key()] = it.value();
         }
     }
@@ -174,7 +174,7 @@ json normalize_send_options(json options) {
     return options;
 }
 
-PreparedBody prepare_body(const json& body, const json& files) {
+PreparedBody prepareBody(const json& body, const json& files) {
     PreparedBody prepared;
     json body_fields = body.is_object() ? body : json::object();
 
@@ -182,16 +182,16 @@ PreparedBody prepare_body(const json& body, const json& files) {
         for (auto it = files.begin(); it != files.end(); ++it) {
             if (it.value().is_array()) {
                 for (const auto& item : it.value()) {
-                    append_file(prepared, it.key(), item);
+                    appendFile(prepared, it.key(), item);
                 }
             } else if (!it.value().is_null()) {
-                append_file(prepared, it.key(), it.value());
+                appendFile(prepared, it.key(), it.value());
             }
             body_fields.erase(it.key());
         }
     }
 
-    collect_files_from_body(prepared, body_fields);
+    collectFilesFromBody(prepared, body_fields);
     if (!prepared.multipart && body_fields.contains("@jsonPayload")) {
         prepared.multipart = true;
     }
@@ -204,7 +204,7 @@ PreparedBody prepare_body(const json& body, const json& files) {
             if (value.is_null()) {
                 continue;
             }
-            prepared.fields.emplace_back(it.key(), field_to_string(value));
+            prepared.fields.emplace_back(it.key(), fieldToString(value));
         }
         return prepared;
     }

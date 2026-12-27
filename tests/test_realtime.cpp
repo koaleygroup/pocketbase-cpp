@@ -12,10 +12,10 @@
 using pb::PocketBase;
 using pb::json;
 using pb::test::FakeSseTransport;
-using pb::test::make_mock;
+using pb::test::makeMock;
 
 TEST_CASE("RealtimeService subscribe, dispatch, and unsubscribe", "[realtime]") {
-    auto mock = make_mock();
+    auto mock = makeMock();
     auto sse = std::make_shared<FakeSseTransport>();
     PocketBase client("test_base_url", nullptr, "en-US", mock, sse);
 
@@ -28,8 +28,8 @@ TEST_CASE("RealtimeService subscribe, dispatch, and unsubscribe", "[realtime]") 
         record_id = event.record.id();
     });
 
-    REQUIRE(client.realtime().is_connected());
-    REQUIRE(client.realtime().client_id() == "client123");
+    REQUIRE(client.realtime().isConnected());
+    REQUIRE(client.realtime().clientId() == "client123");
     REQUIRE(sse->last_url.find("/api/realtime") != std::string::npos);
     REQUIRE(mock->last().method == "POST");
     REQUIRE(mock->last().body.find("posts/*") != std::string::npos);
@@ -44,11 +44,11 @@ TEST_CASE("RealtimeService subscribe, dispatch, and unsubscribe", "[realtime]") 
 
     mock->on("POST", "/api/realtime", 204, "");
     unsub();
-    REQUIRE_FALSE(client.realtime().is_connected());
+    REQUIRE_FALSE(client.realtime().isConnected());
 }
 
 TEST_CASE("RealtimeService rejects empty topic", "[realtime]") {
-    auto mock = make_mock();
+    auto mock = makeMock();
     auto sse = std::make_shared<FakeSseTransport>();
     PocketBase client("test_base_url", nullptr, "en-US", mock, sse);
     REQUIRE_THROWS(client.realtime().subscribe("", [](const json&) {}));

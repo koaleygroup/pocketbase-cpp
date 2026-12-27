@@ -7,8 +7,8 @@
 
 namespace pb {
 
-json get_token_payload(std::string_view token);
-bool is_token_expired(std::string_view token, int threshold_seconds = 0);
-bool is_token_valid(std::string_view token, int threshold_seconds = 0);
+json getTokenPayload(std::string_view token);
+bool isTokenExpired(std::string_view token, int threshold_seconds = 0);
+bool isTokenValid(std::string_view token, int threshold_seconds = 0);
 
 }  // namespace pb

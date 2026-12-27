@@ -27,13 +27,10 @@ public:
     void upsert(json body = json::object(), json options = json::object());
     void create(json body = json::object(), json options = json::object());
     void update(const std::string& id, json body = json::object(), json options = json::object());
-    void delete_one(const std::string& id, json options = json::object());
-    void remove(const std::string& id, json options = json::object()) {
-        delete_one(id, std::move(options));
-    }
+    void deleteOne(const std::string& id, json options = json::object());
 
 private:
-    void prepare_request(BatchRequest& request, json options);
+    void prepareRequest(BatchRequest& request, json options);
 
     std::vector<BatchRequest>* requests_;
     std::string collection_id_or_name_;

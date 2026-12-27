@@ -36,7 +36,7 @@ public:
     virtual ~HttpTransport() = default;
     virtual HttpResponse send(const HttpRequest& request) = 0;
     virtual void cancel(const std::string& request_key) { (void)request_key; }
-    virtual void cancel_all() {}
+    virtual void cancelAll() {}
 };
 
 class HttplibTransport : public HttpTransport {
@@ -46,13 +46,13 @@ public:
 
     HttpResponse send(const HttpRequest& request) override;
     void cancel(const std::string& request_key) override;
-    void cancel_all() override;
+    void cancelAll() override;
 
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
 
-std::shared_ptr<HttpTransport> default_http_transport();
+std::shared_ptr<HttpTransport> defaultHttpTransport();
 
 }  // namespace pb

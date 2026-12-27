@@ -25,7 +25,7 @@ int main() {
         std::cout << "listed " << page.items.size() << " posts\n";
 
         app.collection("posts").update(created.id(), pb::json{{"title", "Updated from C++"}});
-        app.collection("posts").delete_one(created.id());
+        app.collection("posts").deleteOne(created.id());
     } catch (const pb::ClientResponseError& err) {
         std::cerr << "request failed (" << err.status() << "): " << err.what() << "\n";
         return 1;

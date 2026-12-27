@@ -10,11 +10,11 @@
 using pb::PocketBase;
 using pb::ClientResponseError;
 using pb::json;
-using pb::test::make_mock;
+using pb::test::makeMock;
 
 namespace {
 
-bool header_eq(const pb::HttpRequest& request, const std::string& key, const std::string& value) {
+bool headerEq(const pb::HttpRequest& request, const std::string& key, const std::string& value) {
     const auto it = request.headers.find(key);
     return it != request.headers.end() && it->second == value;
 }
@@ -22,18 +22,18 @@ bool header_eq(const pb::HttpRequest& request, const std::string& key, const std
 }  // namespace
 
 TEST_CASE("CRUD suite against record and collection services", "[crud]") {
-    auto mock = make_mock();
+    auto mock = makeMock();
     PocketBase client("test_base_url/", nullptr, "en-US", mock);
     auto& records = client.collection("sub=");
-    REQUIRE(records.base_crud_path() == "/api/collections/sub%3D/records");
-    REQUIRE(client.collections().base_crud_path() == "/api/collections");
+    REQUIRE(records.baseCrudPath() == "/api/collections/sub%3D/records");
+    REQUIRE(client.collections().baseCrudPath() == "/api/collections");
 
     mock->on(pb::test::MockReply{
         "GET", "/api/collections/sub%3D/records?page=1&perPage=1", 200,
         R"({"page":1,"perPage":1,"totalItems":-1,"totalPages":-1,"items":[{"id":"item1"}]})",
         [](const pb::HttpRequest& req) {
             return req.url.find("skipTotal=") != std::string::npos && req.url.find("q1=emptyRequest") != std::string::npos &&
-                   header_eq(req, "x-test", "789");
+                   headerEq(req, "x-test", "789");
         }});
     mock->on(pb::test::MockReply{
         "GET", "/api/collections/sub%3D/records?page=2&perPage=1", 200,
@@ -44,7 +44,7 @@ TEST_CASE("CRUD suite against record and collection services", "[crud]") {
         R"({"page":3,"perPage":1,"totalItems":-1,"totalPages":-1,"items":[]})",
         [](const pb::HttpRequest& req) { return req.url.find("q1=emptyRequest") != std::string::npos; }});
 
-    const auto full = records.get_full_list(json{{"batch", 1}, {"q1", "emptyRequest"}, {"headers", {{"x-test", "789"}}}});
+    const auto full = records.getFullList(json{{"batch", 1}, {"q1", "emptyRequest"}, {"headers", {{"x-test", "789"}}}});
     REQUIRE(full.size() == 2);
     REQUIRE(full[0].id() == "item1");
     REQUIRE(full[1].id() == "item2");
@@ -57,7 +57,7 @@ TEST_CASE("CRUD suite against record and collection services", "[crud]") {
         "GET", "/api/collections/sub%3D/records?page=2&perPage=2", 200,
         R"({"page":2,"perPage":2,"totalItems":-1,"totalPages":-1,"items":[{"id":"item3"}]})",
         [](const pb::HttpRequest& req) { return req.url.find("q1=noEmptyRequest") != std::string::npos; }});
-    const auto full2 = records.get_full_list(json{{"batch", 2}, {"q1", "noEmptyRequest"}, {"headers", {{"x-test", "789"}}}});
+    const auto full2 = records.getFullList(json{{"batch", 2}, {"q1", "noEmptyRequest"}, {"headers", {{"x-test", "789"}}}});
     REQUIRE(full2.size() == 3);
     REQUIRE(full2[2].id() == "item3");
 
@@ -65,9 +65,9 @@ TEST_CASE("CRUD suite against record and collection services", "[crud]") {
         "GET", "/api/collections/sub%3D/records?page=2&perPage=1", 200,
         R"({"page":2,"perPage":1,"totalItems":3,"totalPages":3,"items":[{"id":"item3"}]})",
         [](const pb::HttpRequest& req) {
-            return req.url.find("q1=abc") != std::string::npos && header_eq(req, "x-test", "789");
+            return req.url.find("q1=abc") != std::string::npos && headerEq(req, "x-test", "789");
         }});
-    const auto page = records.get_list(2, 1, json{{"q1", "abc"}, {"headers", {{"x-test", "789"}}}});
+    const auto page = records.getList(2, 1, json{{"q1", "abc"}, {"headers", {{"x-test", "789"}}}});
     REQUIRE(page.page == 2);
     REQUIRE(page.per_page == 1);
     REQUIRE(page.total_items == 3);
@@ -80,15 +80,15 @@ TEST_CASE("CRUD suite against record and collection services", "[crud]") {
         [](const pb::HttpRequest& req) {
             return req.url.find("filter=test%3D123") != std::string::npos && req.url.find("q1=abc") != std::string::npos;
         }});
-    REQUIRE(records.get_first_list_item("test=123", json{{"q1", "abc"}, {"headers", {{"x-test", "789"}}}}).id() == "item1");
+    REQUIRE(records.getFirstListItem("test=123", json{{"q1", "abc"}, {"headers", {{"x-test", "789"}}}}).id() == "item1");
 
     mock->on(pb::test::MockReply{
         "GET", "/api/collections/sub%3D/records/abc%3D", 200, R"({"id":"item-one"})",
         [](const pb::HttpRequest& req) { return req.url.find("q1=abc") != std::string::npos; }});
-    REQUIRE(records.get_one("abc=", json{{"q1", "abc"}, {"headers", {{"x-test", "789"}}}}).id() == "item-one");
+    REQUIRE(records.getOne("abc=", json{{"q1", "abc"}, {"headers", {{"x-test", "789"}}}}).id() == "item-one");
 
     try {
-        records.get_one("");
+        records.getOne("");
         FAIL("expected missing id error");
     } catch (const ClientResponseError& err) {
         REQUIRE(err.status() == 404);
@@ -109,69 +109,69 @@ TEST_CASE("CRUD suite against record and collection services", "[crud]") {
             "item-update");
 
     mock->on("DELETE", "/api/collections/sub%3D/records/abc%3D", 204, "");
-    REQUIRE(records.delete_one("abc=", json{{"q1", 456}, {"headers", {{"x-test", "789"}}}}));
+    REQUIRE(records.deleteOne("abc=", json{{"q1", 456}, {"headers", {{"x-test", "789"}}}}));
 }
 
 TEST_CASE("RecordService auth store sync and auth flows", "[records]") {
-    auto mock = make_mock();
+    auto mock = makeMock();
     PocketBase client("test_base_url/", nullptr, "en-US", mock);
     auto& service = client.collection("sub=");
 
     mock->on("PATCH", "/api/collections/sub%3D/records/test123", 200,
              R"({"id":"test123","email":"new@example.com","name":"name_new","expand":{"b":3}})");
-    client.auth_store().save("test_token", json{{"id", "test123"},
+    client.authStore().save("test_token", json{{"id", "test123"},
                                                 {"collectionName", "sub="},
                                                 {"name", "abc"},
                                                 {"expand", {{"a", 1}, {"b", 2}}}});
     service.update("test123", json::object());
-    REQUIRE(client.auth_store().record()["name"] == "name_new");
-    REQUIRE(client.auth_store().record()["email"] == "new@example.com");
-    REQUIRE(client.auth_store().record()["expand"]["a"] == 1);
-    REQUIRE(client.auth_store().record()["expand"]["b"] == 3);
+    REQUIRE(client.authStore().record()["name"] == "name_new");
+    REQUIRE(client.authStore().record()["email"] == "new@example.com");
+    REQUIRE(client.authStore().record()["expand"]["a"] == 1);
+    REQUIRE(client.authStore().record()["expand"]["b"] == 3);
 
     mock->on("PATCH", "/api/collections/sub%3D/records/test123", 200,
              R"({"id":"test123","email":"new@example.com"})");
-    client.auth_store().save("test_token", json{{"id", "test123"}, {"email", "old@example.com"}, {"collectionName", "diff"}});
+    client.authStore().save("test_token", json{{"id", "test123"}, {"email", "old@example.com"}, {"collectionName", "diff"}});
     service.update("test123", json::object());
-    REQUIRE(client.auth_store().record()["email"] == "old@example.com");
+    REQUIRE(client.authStore().record()["email"] == "old@example.com");
 
     mock->on("DELETE", "/api/collections/sub%3D/records/test123", 204, "");
-    client.auth_store().save("test_token", json{{"id", "test123"}, {"collectionName", "sub="}});
-    service.delete_one("test123");
-    REQUIRE(client.auth_store().record().is_null());
+    client.authStore().save("test_token", json{{"id", "test123"}, {"collectionName", "sub="}});
+    service.deleteOne("test123");
+    REQUIRE(client.authStore().record().is_null());
 
     mock->on("DELETE", "/api/collections/sub%3D/records/test123", 204, "");
-    client.auth_store().save("test_token", json{{"id", "test123"}, {"collectionName", "diff"}});
-    service.delete_one("test123");
-    REQUIRE(client.auth_store().record().is_object());
+    client.authStore().save("test_token", json{{"id", "test123"}, {"collectionName", "diff"}});
+    service.deleteOne("test123");
+    REQUIRE(client.authStore().record().is_object());
 
     const std::string verify_token =
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjEyMyIsInR5cGUiOiJhdXRoUmVjb3JkIiwiY29sbGVjdGlvbklkIjoiNDU2In0.c9ZkXkC8rSqkKlpyx3kXt9ID3qYsIoy1Vz3a2m3ly0c";
     mock->on("POST", "/confirm-verification", 204, "");
-    client.auth_store().save("auth_token", json{{"id", "123"}, {"collectionId", "456"}, {"verified", false}});
+    client.authStore().save("auth_token", json{{"id", "123"}, {"collectionId", "456"}, {"verified", false}});
     REQUIRE(service.confirmVerification(verify_token));
-    REQUIRE(client.auth_store().record()["verified"] == true);
+    REQUIRE(client.authStore().record()["verified"] == true);
 
     mock->on("POST", "/confirm-verification", 204, "");
-    client.auth_store().save("auth_token", json{{"id", "123"}, {"collectionId", "789"}, {"verified", false}});
+    client.authStore().save("auth_token", json{{"id", "123"}, {"collectionId", "789"}, {"verified", false}});
     REQUIRE(service.confirmVerification(verify_token));
-    REQUIRE(client.auth_store().record()["verified"] == false);
+    REQUIRE(client.authStore().record()["verified"] == false);
 
     mock->on("POST", "/confirm-email-change", 204, "");
-    client.auth_store().save("auth_token", json{{"id", "123"}, {"collectionId", "456"}});
+    client.authStore().save("auth_token", json{{"id", "123"}, {"collectionId", "456"}});
     REQUIRE(service.confirmEmailChange(verify_token, "1234"));
-    REQUIRE(client.auth_store().token().empty());
+    REQUIRE(client.authStore().token().empty());
 
     mock->on("POST", "/confirm-email-change", 204, "");
-    client.auth_store().save("auth_token", json{{"id", "123"}, {"collectionId", "789"}});
+    client.authStore().save("auth_token", json{{"id", "123"}, {"collectionId", "789"}});
     REQUIRE(service.confirmEmailChange(verify_token, "1234"));
-    REQUIRE_FALSE(client.auth_store().token().empty());
+    REQUIRE_FALSE(client.authStore().token().empty());
 
     mock->on(pb::test::MockReply{
         "GET", "/auth-methods", 200, R"({"password":{"enabled":true}})",
         [](const pb::HttpRequest& req) {
             return req.url.find("fields=mfa%2Cotp%2Cpassword%2Coauth2") != std::string::npos &&
-                   req.url.find("q1=123") != std::string::npos && header_eq(req, "x-test", "456");
+                   req.url.find("q1=123") != std::string::npos && headerEq(req, "x-test", "456");
         }});
     REQUIRE(service.listAuthMethods(json{{"q1", 123}, {"headers", {{"x-test", "456"}}}})["password"]["enabled"] == true);
 
@@ -179,20 +179,20 @@ TEST_CASE("RecordService auth store sync and auth flows", "[records]") {
         "POST", "/auth-with-password", 200, R"({"token":"token_auth","record":{"id":"id_auth"}})",
         [](const pb::HttpRequest& req) {
             return req.body.find("test@example.com") != std::string::npos && req.url.find("q1=456") != std::string::npos &&
-                   header_eq(req, "x-test", "789");
+                   headerEq(req, "x-test", "789");
         }});
     const auto auth = service.authWithPassword("test@example.com", "123456",
                                                json{{"q1", 456}, {"headers", {{"x-test", "789"}}}});
     REQUIRE(auth.token == "token_auth");
     REQUIRE(auth.record.id() == "id_auth");
-    REQUIRE(client.auth_store().token() == "token_auth");
+    REQUIRE(client.authStore().token() == "token_auth");
 
     mock->on(pb::test::MockReply{
         "POST", "/auth-with-oauth2", 200, R"({"token":"token_auth","record":{"id":"id_auth"}})",
         [](const pb::HttpRequest& req) {
             return req.body.find("\"provider\":\"test\"") != std::string::npos &&
                    req.body.find("\"codeVerifier\":\"v123\"") != std::string::npos &&
-                   header_eq(req, "x-test", "789");
+                   headerEq(req, "x-test", "789");
         }});
     const auto oauth = service.authWithOAuth2Code("test", "c123", "v123", "http://example.com", json{{"test", 1}},
                                                  json{{"q1", 456}, {"headers", {{"x-test", "789"}}}});
@@ -201,7 +201,7 @@ TEST_CASE("RecordService auth store sync and auth flows", "[records]") {
     mock->on(pb::test::MockReply{
         "POST", "/auth-refresh", 200, R"({"token":"token_refresh","record":{"id":"id_refresh"}})",
         [](const pb::HttpRequest& req) {
-            return req.url.find("q1=456") != std::string::npos && header_eq(req, "x-test", "789");
+            return req.url.find("q1=456") != std::string::npos && headerEq(req, "x-test", "789");
         }});
     REQUIRE(service.authRefresh(json{{"q1", 456}, {"headers", {{"x-test", "789"}}}}).token == "token_refresh");
 
@@ -227,10 +227,10 @@ TEST_CASE("RecordService auth store sync and auth flows", "[records]") {
         "POST", "/impersonate/%40test", 200,
         R"({"token":"impersonate_token","record":{"id":"impersonate_record_id"}})",
         [](const pb::HttpRequest& req) {
-            return header_eq(req, "x-test", "789") && header_eq(req, "Authorization", "auth_token");
+            return headerEq(req, "x-test", "789") && headerEq(req, "Authorization", "auth_token");
         }});
-    client.auth_store().save("auth_token", json(nullptr));
+    client.authStore().save("auth_token", json(nullptr));
     auto impersonated = service.impersonate("@test", 3600, json{{"q1", 456}, {"headers", {{"x-test", "789"}}}});
-    REQUIRE(impersonated->auth_store().token() == "impersonate_token");
-    REQUIRE(impersonated->auth_store().record()["id"] == "impersonate_record_id");
+    REQUIRE(impersonated->authStore().token() == "impersonate_token");
+    REQUIRE(impersonated->authStore().record()["id"] == "impersonate_record_id");
 }

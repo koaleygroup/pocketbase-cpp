@@ -37,6 +37,6 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-std::shared_ptr<SseTransport> default_sse_transport();
+std::shared_ptr<SseTransport> defaultSseTransport();
 
 }  // namespace pb

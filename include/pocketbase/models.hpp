@@ -15,20 +15,20 @@ public:
 
     const json& data() const { return data_; }
     json& data() { return data_; }
-    json to_json() const { return data_; }
+    json toJson() const { return data_; }
 
     std::string id() const;
     std::string created() const;
     std::string updated() const;
-    bool is_new() const { return id().empty(); }
+    bool isNew() const { return id().empty(); }
 
     template <typename T>
     T get(const std::string& key, T fallback = T{}) const {
-        return get_path<T>(key, std::move(fallback));
+        return getPath<T>(key, std::move(fallback));
     }
 
     template <typename T>
-    T get_path(const std::string& path, T fallback = T{}) const {
+    T getPath(const std::string& path, T fallback = T{}) const {
         const json* current = &data_;
         std::string part;
         for (std::size_t i = 0; i <= path.size(); ++i) {
@@ -60,11 +60,11 @@ public:
     RecordModel() = default;
     explicit RecordModel(json data);
 
-    std::string collection_id() const;
-    std::string collection_name() const;
+    std::string collectionId() const;
+    std::string collectionName() const;
     json expand() const;
-    std::optional<RecordModel> expanded_one(const std::string& rel_field) const;
-    std::vector<RecordModel> expanded_all(const std::string& rel_field) const;
+    std::optional<RecordModel> expandedOne(const std::string& rel_field) const;
+    std::vector<RecordModel> expandedAll(const std::string& rel_field) const;
 };
 
 class CollectionModel : public BaseModel {
@@ -76,9 +76,9 @@ public:
     std::string type() const;
     bool system() const;
     json fields() const;
-    bool is_base() const { return type() == "base"; }
-    bool is_auth() const { return type() == "auth"; }
-    bool is_view() const { return type() == "view"; }
+    bool isBase() const { return type() == "base"; }
+    bool isAuth() const { return type() == "auth"; }
+    bool isView() const { return type() == "view"; }
 };
 
 class LogModel : public BaseModel {
@@ -99,7 +99,7 @@ public:
     int total_pages = 0;
     std::vector<T> items;
 
-    static ListResult from_json(const json& data) {
+    static ListResult fromJson(const json& data) {
         ListResult result;
         result.page = data.value("page", 1);
         result.per_page = data.value("perPage", 0);

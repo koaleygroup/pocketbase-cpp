@@ -23,10 +23,10 @@ public:
     const std::string& url() const noexcept { return url_; }
     int status() const noexcept { return status_; }
     const json& response() const noexcept { return response_; }
-    bool is_abort() const noexcept { return is_abort_; }
-    std::exception_ptr original_error() const noexcept { return original_error_; }
+    bool isAbort() const noexcept { return is_abort_; }
+    std::exception_ptr originalError() const noexcept { return original_error_; }
 
-    json to_json() const;
+    json toJson() const;
 
 private:
     std::string url_;

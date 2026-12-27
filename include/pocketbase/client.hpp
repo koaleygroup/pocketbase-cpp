@@ -41,39 +41,32 @@ public:
     PocketBase(PocketBase&&) = delete;
     PocketBase& operator=(PocketBase&&) = delete;
 
-    const std::string& base_url() const { return base_url_; }
     const std::string& baseURL() const { return base_url_; }
-    void set_base_url(std::string url) { base_url_ = std::move(url); }
+    void setBaseURL(std::string url) { base_url_ = std::move(url); }
 
     const std::string& lang() const { return lang_; }
-    void set_lang(std::string lang) { lang_ = std::move(lang); }
+    void setLang(std::string lang) { lang_ = std::move(lang); }
 
-    BaseAuthStore& auth_store() { return *auth_store_; }
-    const BaseAuthStore& auth_store() const { return *auth_store_; }
-    BaseAuthStore& authStore() { return auth_store(); }
+    BaseAuthStore& authStore() { return *auth_store_; }
+    const BaseAuthStore& authStore() const { return *auth_store_; }
 
     HttpTransport& transport() { return *transport_; }
-    std::shared_ptr<HttpTransport> shared_transport() const { return transport_; }
-    SseTransport& sse_transport() { return *sse_transport_; }
-    std::shared_ptr<SseTransport> shared_sse_transport() const { return sse_transport_; }
+    std::shared_ptr<HttpTransport> sharedTransport() const { return transport_; }
+    SseTransport& sseTransport() { return *sse_transport_; }
+    std::shared_ptr<SseTransport> sharedSseTransport() const { return sse_transport_; }
 
-    std::string build_url(const std::string& path) const;
-    std::string buildURL(const std::string& path) const { return build_url(path); }
+    std::string buildURL(const std::string& path) const;
 
     json send(const std::string& path, json options = json::object());
 
-    PocketBase& auto_cancellation(bool enable);
-    PocketBase& autoCancellation(bool enable) { return auto_cancellation(enable); }
-    PocketBase& cancel_request(const std::string& request_key);
-    PocketBase& cancelRequest(const std::string& request_key) { return cancel_request(request_key); }
-    PocketBase& cancel_all_requests();
-    PocketBase& cancelAllRequests() { return cancel_all_requests(); }
+    PocketBase& autoCancellation(bool enable);
+    PocketBase& cancelRequest(const std::string& request_key);
+    PocketBase& cancelAllRequests();
 
-    PocketBase& auto_clear_auth_store(bool enable);
-    PocketBase& autoClearAuthStore(bool enable) { return auto_clear_auth_store(enable); }
+    PocketBase& autoClearAuthStore(bool enable);
 
-    std::function<json(std::string& url, json& options)> before_send;
-    std::function<json(const HttpResponse& response, json data, const json& options)> after_send;
+    std::function<json(std::string& url, json& options)> beforeSend;
+    std::function<json(const HttpResponse& response, json data, const json& options)> afterSend;
 
     std::string filter(std::string_view expr, const json& params = json::object()) const {
         return pb::filter(expr, params);
@@ -101,7 +94,6 @@ public:
     RealtimeService& realtime();
     const RealtimeService& realtime() const;
 
-    std::unique_ptr<BatchService> create_batch();
     std::unique_ptr<BatchService> createBatch();
 
     std::chrono::milliseconds timeout{120000};

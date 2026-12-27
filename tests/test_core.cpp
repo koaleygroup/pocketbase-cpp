@@ -12,11 +12,11 @@ using pb::PocketBase;
 using pb::ClientResponseError;
 using pb::FileAuthStore;
 using pb::filter;
-using pb::get_token_payload;
-using pb::is_token_expired;
-using pb::is_token_valid;
+using pb::getTokenPayload;
+using pb::isTokenExpired;
+using pb::isTokenValid;
 using pb::json;
-using pb::test::make_mock;
+using pb::test::makeMock;
 
 namespace {
 
@@ -30,35 +30,35 @@ const char* kFutureToken =
 }  // namespace
 
 TEST_CASE("PocketBase constructor and collection cache", "[client]") {
-    auto mock = make_mock();
+    auto mock = makeMock();
     PocketBase client("test_base_url", nullptr, "test_language", mock);
 
-    REQUIRE(client.base_url() == "test_base_url");
+    REQUIRE(client.baseURL() == "test_base_url");
     REQUIRE(client.lang() == "test_language");
-    REQUIRE_FALSE(client.auth_store().is_valid());
+    REQUIRE_FALSE(client.authStore().isValid());
 
     auto& first = client.collection("test1");
     auto& second = client.collection("test2");
     auto& again = client.collection("test1");
     REQUIRE(&first == &again);
     REQUIRE(&first != &second);
-    REQUIRE(first.base_crud_path() == "/api/collections/test1/records");
-    REQUIRE(second.base_crud_path() == "/api/collections/test2/records");
+    REQUIRE(first.baseCrudPath() == "/api/collections/test1/records");
+    REQUIRE(second.baseCrudPath() == "/api/collections/test2/records");
     REQUIRE(&client.admins() == &client.collection("_superusers"));
 }
 
 TEST_CASE("PocketBase buildURL concatenates paths", "[client]") {
     PocketBase trailing("test_base_url/");
-    REQUIRE(trailing.build_url("test123") == "test_base_url/test123");
-    REQUIRE(trailing.build_url("/test123") == "test_base_url/test123");
+    REQUIRE(trailing.buildURL("test123") == "test_base_url/test123");
+    REQUIRE(trailing.buildURL("/test123") == "test_base_url/test123");
 
     PocketBase plain("test_base_url");
-    REQUIRE(plain.build_url("test123") == "test_base_url/test123");
-    REQUIRE(plain.build_url("/test123") == "test_base_url/test123");
+    REQUIRE(plain.buildURL("test123") == "test_base_url/test123");
+    REQUIRE(plain.buildURL("/test123") == "test_base_url/test123");
 }
 
 TEST_CASE("PocketBase send serializes query, auth, and language headers", "[client]") {
-    auto mock = make_mock();
+    auto mock = makeMock();
     PocketBase client("test_base_url", nullptr, "test_language_A", mock);
     mock->on("GET", "test_base_url/123?queryA=456", 200, R"({"ok":true})");
 
@@ -68,16 +68,16 @@ TEST_CASE("PocketBase send serializes query, auth, and language headers", "[clie
     REQUIRE(mock->last().headers.find("Authorization") == mock->last().headers.end());
 
     mock->on("GET", "test_base_url/admin", 200, "{}");
-    client.auth_store().save("token123", json{{"id", "admin"}});
+    client.authStore().save("token123", json{{"id", "admin"}});
     client.send("/admin");
     REQUIRE(mock->last().headers.at("Authorization") == "token123");
 }
 
 TEST_CASE("PocketBase send hooks and error handling", "[client]") {
-    auto mock = make_mock();
+    auto mock = makeMock();
     PocketBase client("test_base_url", nullptr, "en-US", mock);
 
-    client.before_send = [](std::string& url, json& options) {
+    client.beforeSend = [](std::string& url, json& options) {
         options["headers"] = json{{"X-Custom-Header", "456"}};
         url = "test_base_url/new";
         return json{{"url", url}, {"options", options}};
@@ -87,8 +87,8 @@ TEST_CASE("PocketBase send hooks and error handling", "[client]") {
     REQUIRE(hooked["value"] == 123);
     REQUIRE(mock->last().headers.at("X-Custom-Header") == "456");
 
-    client.before_send = nullptr;
-    client.after_send = [](const pb::HttpResponse&, json, const json&) { return json{{"replaced", true}}; };
+    client.beforeSend = nullptr;
+    client.afterSend = [](const pb::HttpResponse&, json, const json&) { return json{{"replaced", true}}; };
     mock->on("GET", "test_base_url/after", 200, R"({"value":1})");
     REQUIRE(client.send("/after")["replaced"] == true);
 
@@ -97,19 +97,19 @@ TEST_CASE("PocketBase send hooks and error handling", "[client]") {
 }
 
 TEST_CASE("PocketBase 401 clears the auth store unless disabled", "[client]") {
-    auto mock = make_mock();
+    auto mock = makeMock();
     PocketBase client("test_base_url", nullptr, "en-US", mock);
-    client.auth_store().save("token123", json{{"id", "u1"}});
+    client.authStore().save("token123", json{{"id", "u1"}});
 
     mock->on("GET", "test_base_url/secret", 401, R"({"message":"unauthorized"})");
     REQUIRE_THROWS_AS(client.send("/secret"), ClientResponseError);
-    REQUIRE(client.auth_store().token().empty());
+    REQUIRE(client.authStore().token().empty());
 
-    client.auth_store().save("token123", json{{"id", "u1"}});
-    client.auto_clear_auth_store(false);
+    client.authStore().save("token123", json{{"id", "u1"}});
+    client.autoClearAuthStore(false);
     mock->on("GET", "test_base_url/secret", 401, R"({"message":"unauthorized"})");
     REQUIRE_THROWS_AS(client.send("/secret"), ClientResponseError);
-    REQUIRE(client.auth_store().token() == "token123");
+    REQUIRE(client.authStore().token() == "token123");
 }
 
 TEST_CASE("ClientResponseError stores response metadata", "[error]") {
@@ -117,7 +117,7 @@ TEST_CASE("ClientResponseError stores response metadata", "[error]") {
     REQUIRE(err.url() == "http://example.com");
     REQUIRE(err.status() == 400);
     REQUIRE(err.response()["message"] == "test message");
-    REQUIRE(err.is_abort());
+    REQUIRE(err.isAbort());
     REQUIRE(std::string(err.what()) == "test message");
 
     ClientResponseError from_json(json{
@@ -132,19 +132,19 @@ TEST_CASE("ClientResponseError stores response metadata", "[error]") {
 }
 
 TEST_CASE("JWT helpers decode payloads and expiry", "[jwt]") {
-    REQUIRE(get_token_payload(kPayloadToken) == json{{"test", 123}});
-    REQUIRE(get_token_payload("") == json::object());
-    REQUIRE(get_token_payload("abc") == json::object());
-    REQUIRE(get_token_payload("a.b.c") == json::object());
+    REQUIRE(getTokenPayload(kPayloadToken) == json{{"test", 123}});
+    REQUIRE(getTokenPayload("") == json::object());
+    REQUIRE(getTokenPayload("abc") == json::object());
+    REQUIRE(getTokenPayload("a.b.c") == json::object());
 
-    REQUIRE(is_token_expired(""));
-    REQUIRE(is_token_expired(
+    REQUIRE(isTokenExpired(""));
+    REQUIRE(isTokenExpired(
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.Et9HFtf9R3GEMA0IICOfFMVXY7kkTX1wr4qCyhIf58U"));
-    REQUIRE_FALSE(is_token_expired(kPayloadToken));
-    REQUIRE(is_token_expired(kExpiredToken));
-    REQUIRE_FALSE(is_token_expired(kFutureToken));
-    REQUIRE(is_token_valid(kFutureToken));
-    REQUIRE_FALSE(is_token_valid(kExpiredToken));
+    REQUIRE_FALSE(isTokenExpired(kPayloadToken));
+    REQUIRE(isTokenExpired(kExpiredToken));
+    REQUIRE_FALSE(isTokenExpired(kFutureToken));
+    REQUIRE(isTokenValid(kFutureToken));
+    REQUIRE_FALSE(isTokenValid(kExpiredToken));
 }
 
 TEST_CASE("filter binds placeholders", "[filter]") {
@@ -162,18 +162,18 @@ TEST_CASE("filter binds placeholders", "[filter]") {
 TEST_CASE("BaseAuthStore save, clear, validity, and listeners", "[store]") {
     BaseAuthStore store;
     int changes = 0;
-    auto unsub = store.on_change([&](const std::string&, const json&) { ++changes; });
+    auto unsub = store.onChange([&](const std::string&, const json&) { ++changes; });
 
     store.save(kFutureToken, json{{"id", "u1"}, {"collectionName", "users"}});
     REQUIRE(store.token() == kFutureToken);
     REQUIRE(store.record()["id"] == "u1");
-    REQUIRE(store.is_valid());
-    REQUIRE_FALSE(store.is_superuser());
+    REQUIRE(store.isValid());
+    REQUIRE_FALSE(store.isSuperuser());
     REQUIRE(changes == 1);
 
     store.clear();
     REQUIRE(store.token().empty());
-    REQUIRE_FALSE(store.is_valid());
+    REQUIRE_FALSE(store.isValid());
     REQUIRE(changes == 2);
     unsub();
     store.save("abc", json::object());
@@ -199,11 +199,11 @@ TEST_CASE("FileAuthStore persists and reloads", "[store]") {
 TEST_CASE("Auth store cookie helpers round-trip", "[store]") {
     BaseAuthStore store;
     store.save(kFutureToken, json{{"id", "cookie-user"}, {"email", "a@b.c"}});
-    const auto cookie = store.export_to_cookie();
+    const auto cookie = store.exportToCookie();
     REQUIRE(cookie.find("pb_auth=") == 0);
 
     BaseAuthStore loaded;
-    loaded.load_from_cookie(cookie);
+    loaded.loadFromCookie(cookie);
     REQUIRE(loaded.token() == kFutureToken);
     REQUIRE(loaded.record()["id"] == "cookie-user");
 }

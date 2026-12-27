@@ -2,7 +2,7 @@
 
 namespace pb {
 
-int version_stub() {
+int versionStub() {
     json payload = {{"ok", true}, {"version", version}};
     return payload.value("ok", false) ? 0 : 1;
 }

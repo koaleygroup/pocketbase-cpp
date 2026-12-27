@@ -14,11 +14,11 @@ std::string BaseModel::updated() const { return data_.value("updated", std::stri
 
 RecordModel::RecordModel(json data) : BaseModel(std::move(data)) {}
 
-std::string RecordModel::collection_id() const {
+std::string RecordModel::collectionId() const {
     return data_.value("collectionId", std::string{});
 }
 
-std::string RecordModel::collection_name() const {
+std::string RecordModel::collectionName() const {
     return data_.value("collectionName", std::string{});
 }
 
@@ -29,7 +29,7 @@ json RecordModel::expand() const {
     return json::object();
 }
 
-std::optional<RecordModel> RecordModel::expanded_one(const std::string& rel_field) const {
+std::optional<RecordModel> RecordModel::expandedOne(const std::string& rel_field) const {
     const auto exp = expand();
     if (!exp.contains(rel_field)) {
         return std::nullopt;
@@ -44,7 +44,7 @@ std::optional<RecordModel> RecordModel::expanded_one(const std::string& rel_fiel
     return std::nullopt;
 }
 
-std::vector<RecordModel> RecordModel::expanded_all(const std::string& rel_field) const {
+std::vector<RecordModel> RecordModel::expandedAll(const std::string& rel_field) const {
     std::vector<RecordModel> out;
     const auto exp = expand();
     if (!exp.contains(rel_field)) {

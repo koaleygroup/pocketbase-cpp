@@ -17,7 +17,7 @@ struct ParsedUrl {
     std::string path_query;
 };
 
-ParsedUrl parse_url(const std::string& url) {
+ParsedUrl parseURL(const std::string& url) {
     ParsedUrl parsed;
     const auto scheme_pos = url.find("://");
     if (scheme_pos == std::string::npos) {
@@ -36,7 +36,7 @@ ParsedUrl parse_url(const std::string& url) {
     return parsed;
 }
 
-std::string read_file_bytes(const std::string& path) {
+std::string readFileBytes(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
     if (!in) {
         throw ClientResponseError("Failed to open file: " + path);
@@ -46,7 +46,7 @@ std::string read_file_bytes(const std::string& path) {
     return ss.str();
 }
 
-std::string guess_content_type(const FileAttachment& file) {
+std::string guessContentType(const FileAttachment& file) {
     if (!file.content_type.empty()) {
         return file.content_type;
     }
@@ -82,7 +82,7 @@ HttpResponse HttplibTransport::send(const HttpRequest& request) {
     HttpResponse response;
     response.url = request.url;
 
-    const auto parsed = parse_url(request.url);
+    const auto parsed = parseURL(request.url);
     httplib::Client client(parsed.scheme_host_port);
     client.set_follow_location(true);
     client.set_connection_timeout(request.timeout);
@@ -113,8 +113,8 @@ HttpResponse HttplibTransport::send(const HttpRequest& request) {
             httplib::UploadFormData item;
             item.name = file.field;
             item.filename = file.filename.empty() ? "file" : file.filename;
-            item.content = file.content.empty() && !file.path.empty() ? read_file_bytes(file.path) : file.content;
-            item.content_type = guess_content_type(file);
+            item.content = file.content.empty() && !file.path.empty() ? readFileBytes(file.path) : file.content;
+            item.content_type = guessContentType(file);
             items.push_back(std::move(item));
         }
         if (method == "POST") {
@@ -174,7 +174,7 @@ void HttplibTransport::cancel(const std::string& request_key) {
     }
 }
 
-void HttplibTransport::cancel_all() {
+void HttplibTransport::cancelAll() {
     std::lock_guard<std::mutex> lock(impl_->mutex);
     for (auto& [_, client] : impl_->clients) {
         if (client != nullptr) {
@@ -183,7 +183,7 @@ void HttplibTransport::cancel_all() {
     }
 }
 
-std::shared_ptr<HttpTransport> default_http_transport() {
+std::shared_ptr<HttpTransport> defaultHttpTransport() {
     return std::make_shared<HttplibTransport>();
 }
 

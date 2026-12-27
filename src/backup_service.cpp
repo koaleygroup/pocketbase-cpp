@@ -7,7 +7,7 @@ namespace pb {
 
 BackupService::BackupService(PocketBase& client) : client_(&client) {}
 
-std::vector<BackupFileInfo> BackupService::get_full_list(json options) {
+std::vector<BackupFileInfo> BackupService::getFullList(json options) {
     if (!options.is_object()) {
         options = json::object();
     }
@@ -49,12 +49,12 @@ bool BackupService::upload(json body, json options) {
     return true;
 }
 
-bool BackupService::delete_one(const std::string& key, json options) {
+bool BackupService::deleteOne(const std::string& key, json options) {
     if (!options.is_object()) {
         options = json::object();
     }
     options["method"] = "DELETE";
-    client_->send("/api/backups/" + encode_uri_component(key), std::move(options));
+    client_->send("/api/backups/" + encodeURIComponent(key), std::move(options));
     return true;
 }
 
@@ -63,13 +63,13 @@ bool BackupService::restore(const std::string& key, json options) {
         options = json::object();
     }
     options["method"] = "POST";
-    client_->send("/api/backups/" + encode_uri_component(key) + "/restore", std::move(options));
+    client_->send("/api/backups/" + encodeURIComponent(key) + "/restore", std::move(options));
     return true;
 }
 
-std::string BackupService::get_download_url(const std::string& token, const std::string& key) const {
-    return client_->build_url("/api/backups/" + encode_uri_component(key) +
-                              "?token=" + encode_uri_component(token));
+std::string BackupService::getDownloadURL(const std::string& token, const std::string& key) const {
+    return client_->buildURL("/api/backups/" + encodeURIComponent(key) +
+                             "?token=" + encodeURIComponent(token));
 }
 
 }  // namespace pb

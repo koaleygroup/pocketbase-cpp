@@ -62,7 +62,7 @@ private:
     std::vector<MockReply> replies_;
 };
 
-inline std::shared_ptr<MockHttpTransport> make_mock() {
+inline std::shared_ptr<MockHttpTransport> makeMock() {
     return std::make_shared<MockHttpTransport>();
 }
 

@@ -6,7 +6,7 @@
 namespace pb {
 namespace {
 
-std::string stringify_filter_value(const json& value) {
+std::string stringifyFilterValue(const json& value) {
     if (value.is_boolean()) {
         return value.get<bool>() ? "true" : "false";
     }
@@ -37,7 +37,7 @@ std::string filter(std::string_view expr, const json& params) {
     std::unordered_map<std::string, std::string> replacements;
     replacements.reserve(params.size());
     for (auto it = params.begin(); it != params.end(); ++it) {
-        replacements.emplace("{:" + it.key() + "}", stringify_filter_value(it.value()));
+        replacements.emplace("{:" + it.key() + "}", stringifyFilterValue(it.value()));
     }
 
     std::string out;

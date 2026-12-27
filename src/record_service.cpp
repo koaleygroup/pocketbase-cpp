@@ -20,7 +20,7 @@
 namespace pb {
 namespace {
 
-ListResult<RecordModel> to_record_list(const ListResult<json>& list) {
+ListResult<RecordModel> toRecordList(const ListResult<json>& list) {
     ListResult<RecordModel> out;
     out.page = list.page;
     out.per_page = list.per_page;
@@ -33,7 +33,7 @@ ListResult<RecordModel> to_record_list(const ListResult<json>& list) {
     return out;
 }
 
-std::string decode_uri_component(std::string_view value) {
+std::string decodeURIComponent(std::string_view value) {
     std::string out;
     out.reserve(value.size());
     for (std::size_t i = 0; i < value.size(); ++i) {
@@ -57,7 +57,7 @@ std::string decode_uri_component(std::string_view value) {
     return out;
 }
 
-std::string replace_query_params(std::string url, const std::unordered_map<std::string, std::string>& replacements) {
+std::string replaceQueryParams(std::string url, const std::unordered_map<std::string, std::string>& replacements) {
     std::string url_path = url;
     std::string query;
     const auto query_index = url.find('?');
@@ -74,8 +74,8 @@ std::string replace_query_params(std::string url, const std::unordered_map<std::
         const auto part = query.substr(start, amp == std::string::npos ? std::string::npos : amp - start);
         if (!part.empty()) {
             const auto eq = part.find('=');
-            const auto key = decode_uri_component(eq == std::string::npos ? part : part.substr(0, eq));
-            const auto value = eq == std::string::npos ? std::string{} : decode_uri_component(part.substr(eq + 1));
+            const auto key = decodeURIComponent(eq == std::string::npos ? part : part.substr(0, eq));
+            const auto value = eq == std::string::npos ? std::string{} : decodeURIComponent(part.substr(eq + 1));
             if (!parsed.contains(key)) {
                 order.push_back(key);
             }
@@ -99,9 +99,9 @@ std::string replace_query_params(std::string url, const std::unordered_map<std::
         if (!rebuilt.empty()) {
             rebuilt.push_back('&');
         }
-        rebuilt += encode_uri_component(key);
+        rebuilt += encodeURIComponent(key);
         rebuilt.push_back('=');
-        rebuilt += encode_uri_component(parsed[key]);
+        rebuilt += encodeURIComponent(parsed[key]);
     }
     return rebuilt.empty() ? url_path : url_path + "?" + rebuilt;
 }
@@ -111,7 +111,7 @@ struct ParsedOrigin {
     std::string path;
 };
 
-ParsedOrigin split_origin(const std::string& url) {
+ParsedOrigin splitOrigin(const std::string& url) {
     ParsedOrigin parsed;
     parsed.origin = url;
     parsed.path = "/";
@@ -132,15 +132,15 @@ ParsedOrigin split_origin(const std::string& url) {
 RecordService::RecordService(PocketBase& client, std::string collection_id_or_name)
     : CrudService(client), collection_id_or_name_(std::move(collection_id_or_name)) {}
 
-std::string RecordService::base_collection_path() const {
-    return "/api/collections/" + encode_uri_component(collection_id_or_name_);
+std::string RecordService::baseCollectionPath() const {
+    return "/api/collections/" + encodeURIComponent(collection_id_or_name_);
 }
 
-std::string RecordService::base_crud_path() const {
-    return base_collection_path() + "/records";
+std::string RecordService::baseCrudPath() const {
+    return baseCollectionPath() + "/records";
 }
 
-bool RecordService::is_superusers() const {
+bool RecordService::isSuperusers() const {
     return collection_id_or_name_ == "_superusers" || collection_id_or_name_ == "_admins";
 }
 
@@ -171,27 +171,27 @@ void RecordService::unsubscribe(const std::string& topic) {
         client().realtime().unsubscribe(collection_id_or_name_ + "/" + topic);
         return;
     }
-    client().realtime().unsubscribe_by_prefix(collection_id_or_name_);
+    client().realtime().unsubscribeByPrefix(collection_id_or_name_);
 }
 
-ListResult<RecordModel> RecordService::get_list(int page, int per_page, json options) {
-    return to_record_list(CrudService::get_list(page, per_page, std::move(options)));
+ListResult<RecordModel> RecordService::getList(int page, int per_page, json options) {
+    return toRecordList(CrudService::getList(page, per_page, std::move(options)));
 }
 
-std::vector<RecordModel> RecordService::get_full_list(json options) {
+std::vector<RecordModel> RecordService::getFullList(json options) {
     std::vector<RecordModel> out;
-    for (const auto& item : CrudService::get_full_list(std::move(options))) {
+    for (const auto& item : CrudService::getFullList(std::move(options))) {
         out.emplace_back(item);
     }
     return out;
 }
 
-RecordModel RecordService::get_first_list_item(const std::string& filter, json options) {
-    return RecordModel(CrudService::get_first_list_item(filter, std::move(options)));
+RecordModel RecordService::getFirstListItem(const std::string& filter, json options) {
+    return RecordModel(CrudService::getFirstListItem(filter, std::move(options)));
 }
 
-RecordModel RecordService::get_one(const std::string& id, json options) {
-    return RecordModel(CrudService::get_one(id, std::move(options)));
+RecordModel RecordService::getOne(const std::string& id, json options) {
+    return RecordModel(CrudService::getOne(id, std::move(options)));
 }
 
 RecordModel RecordService::create(json body, json options) {
@@ -200,20 +200,20 @@ RecordModel RecordService::create(json body, json options) {
 
 RecordModel RecordService::update(const std::string& id, json body, json options) {
     RecordModel record(CrudService::update(id, std::move(body), std::move(options)));
-    sync_auth_record_after_update(record);
+    syncAuthRecordAfterUpdate(record);
     return record;
 }
 
-bool RecordService::delete_one(const std::string& id, json options) {
-    const bool ok = CrudService::delete_one(id, std::move(options));
+bool RecordService::deleteOne(const std::string& id, json options) {
+    const bool ok = CrudService::deleteOne(id, std::move(options));
     if (ok) {
-        sync_auth_record_after_delete(id);
+        syncAuthRecordAfterDelete(id);
     }
     return ok;
 }
 
-void RecordService::sync_auth_record_after_update(const RecordModel& record) {
-    auto& store = client().auth_store();
+void RecordService::syncAuthRecordAfterUpdate(const RecordModel& record) {
+    auto& store = client().authStore();
     const auto current = store.record();
     if (!current.is_object()) {
         return;
@@ -223,9 +223,9 @@ void RecordService::sync_auth_record_after_update(const RecordModel& record) {
     }
     const auto current_collection_id = current.value("collectionId", std::string{});
     const auto current_collection_name = current.value("collectionName", std::string{});
-    if ((!current_collection_id.empty() && current_collection_id != record.collection_id()) ||
+    if ((!current_collection_id.empty() && current_collection_id != record.collectionId()) ||
         (current_collection_id.empty() && !current_collection_name.empty() &&
-         current_collection_name != record.collection_name() &&
+         current_collection_name != record.collectionName() &&
          current_collection_name != collection_id_or_name_)) {
         return;
     }
@@ -245,7 +245,7 @@ void RecordService::sync_auth_record_after_update(const RecordModel& record) {
     store.save(store.token(), merged);
 }
 
-RecordAuthResponse RecordService::auth_response(const json& response) {
+RecordAuthResponse RecordService::authResponse(const json& response) {
     RecordAuthResponse result;
     result.token = response.value("token", std::string{});
     if (response.contains("record") && response["record"].is_object()) {
@@ -253,7 +253,7 @@ RecordAuthResponse RecordService::auth_response(const json& response) {
     }
     result.meta = response;
     if (!result.token.empty()) {
-        client().auth_store().save(result.token, result.record.data());
+        client().authStore().save(result.token, result.record.data());
     }
     return result;
 }
@@ -269,7 +269,7 @@ RecordAuthResponse RecordService::authWithPassword(const std::string& username_o
     body["identity"] = username_or_email;
     body["password"] = password;
     options["body"] = body;
-    return auth_response(client().send(base_collection_path() + "/auth-with-password", std::move(options)));
+    return authResponse(client().send(baseCollectionPath() + "/auth-with-password", std::move(options)));
 }
 
 RecordAuthResponse RecordService::authRefresh(json options) {
@@ -277,7 +277,7 @@ RecordAuthResponse RecordService::authRefresh(json options) {
         options = json::object();
     }
     options["method"] = "POST";
-    auto result = auth_response(client().send(base_collection_path() + "/auth-refresh", std::move(options)));
+    auto result = authResponse(client().send(baseCollectionPath() + "/auth-refresh", std::move(options)));
     return result;
 }
 
@@ -289,7 +289,7 @@ bool RecordService::requestVerification(const std::string& email, json options) 
     json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
     body["email"] = email;
     options["body"] = body;
-    client().send(base_collection_path() + "/request-verification", std::move(options));
+    client().send(baseCollectionPath() + "/request-verification", std::move(options));
     return true;
 }
 
@@ -301,12 +301,12 @@ bool RecordService::confirmVerification(const std::string& token, json options) 
     json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
     body["token"] = token;
     options["body"] = body;
-    client().send(base_collection_path() + "/confirm-verification", std::move(options));
+    client().send(baseCollectionPath() + "/confirm-verification", std::move(options));
 
-    auto& store = client().auth_store();
+    auto& store = client().authStore();
     auto current = store.record();
     if (current.is_object() && !current.value("verified", false)) {
-        const auto payload = get_token_payload(token);
+        const auto payload = getTokenPayload(token);
         if (payload.value("id", std::string{}) == current.value("id", std::string{}) &&
             payload.value("collectionId", std::string{}) == current.value("collectionId", std::string{})) {
             current["verified"] = true;
@@ -324,7 +324,7 @@ bool RecordService::requestPasswordReset(const std::string& email, json options)
     json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
     body["email"] = email;
     options["body"] = body;
-    client().send(base_collection_path() + "/request-password-reset", std::move(options));
+    client().send(baseCollectionPath() + "/request-password-reset", std::move(options));
     return true;
 }
 
@@ -341,7 +341,7 @@ bool RecordService::confirmPasswordReset(const std::string& token,
     body["password"] = password;
     body["passwordConfirm"] = password_confirm;
     options["body"] = body;
-    client().send(base_collection_path() + "/confirm-password-reset", std::move(options));
+    client().send(baseCollectionPath() + "/confirm-password-reset", std::move(options));
     return true;
 }
 
@@ -353,7 +353,7 @@ bool RecordService::requestEmailChange(const std::string& new_email, json option
     json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
     body["newEmail"] = new_email;
     options["body"] = body;
-    client().send(base_collection_path() + "/request-email-change", std::move(options));
+    client().send(baseCollectionPath() + "/request-email-change", std::move(options));
     return true;
 }
 
@@ -368,12 +368,12 @@ bool RecordService::confirmEmailChange(const std::string& token,
     body["token"] = token;
     body["password"] = password;
     options["body"] = body;
-    client().send(base_collection_path() + "/confirm-email-change", std::move(options));
+    client().send(baseCollectionPath() + "/confirm-email-change", std::move(options));
 
-    auto& store = client().auth_store();
+    auto& store = client().authStore();
     auto current = store.record();
     if (current.is_object()) {
-        const auto payload = get_token_payload(token);
+        const auto payload = getTokenPayload(token);
         if (payload.value("id", std::string{}) == current.value("id", std::string{}) &&
             payload.value("collectionId", std::string{}) == current.value("collectionId", std::string{})) {
             store.clear();
@@ -390,7 +390,7 @@ json RecordService::listAuthMethods(json options) {
     if (!options.contains("fields")) {
         options["fields"] = "mfa,otp,password,oauth2";
     }
-    return client().send(base_collection_path() + "/auth-methods", std::move(options));
+    return client().send(baseCollectionPath() + "/auth-methods", std::move(options));
 }
 
 OTPResponse RecordService::requestOTP(const std::string& email, json options) {
@@ -401,7 +401,7 @@ OTPResponse RecordService::requestOTP(const std::string& email, json options) {
     json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
     body["email"] = email;
     options["body"] = body;
-    const auto data = client().send(base_collection_path() + "/request-otp", std::move(options));
+    const auto data = client().send(baseCollectionPath() + "/request-otp", std::move(options));
     return OTPResponse{data.value("otpId", std::string{})};
 }
 
@@ -416,7 +416,7 @@ RecordAuthResponse RecordService::authWithOTP(const std::string& otp_id,
     body["otpId"] = otp_id;
     body["password"] = password;
     options["body"] = body;
-    return auth_response(client().send(base_collection_path() + "/auth-with-otp", std::move(options)));
+    return authResponse(client().send(baseCollectionPath() + "/auth-with-otp", std::move(options)));
 }
 
 json RecordService::listExternalAuths(const std::string& record_id, json options) {
@@ -425,7 +425,7 @@ json RecordService::listExternalAuths(const std::string& record_id, json options
     }
     options["filter"] = client().filter("recordRef = {:id}", json{{"id", record_id}});
     json items = json::array();
-    for (const auto& item : client().collection("_externalAuths").get_full_list(std::move(options))) {
+    for (const auto& item : client().collection("_externalAuths").getFullList(std::move(options))) {
         items.push_back(item.data());
     }
     return items;
@@ -436,8 +436,8 @@ bool RecordService::unlinkExternalAuth(const std::string& record_id,
                                        json options) {
     const auto filter = client().filter("recordRef = {:recordId} && provider = {:provider}",
                                         json{{"recordId", record_id}, {"provider", provider}});
-    const auto item = client().collection("_externalAuths").get_first_list_item(filter);
-    return client().collection("_externalAuths").delete_one(item.id(), std::move(options));
+    const auto item = client().collection("_externalAuths").getFirstListItem(filter);
+    return client().collection("_externalAuths").deleteOne(item.id(), std::move(options));
 }
 
 std::unique_ptr<PocketBase> RecordService::impersonate(const std::string& record_id,
@@ -450,13 +450,13 @@ std::unique_ptr<PocketBase> RecordService::impersonate(const std::string& record
     json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
     body["duration"] = duration;
     options["body"] = body;
-    const auto data = client().send(base_collection_path() + "/impersonate/" + encode_uri_component(record_id),
+    const auto data = client().send(baseCollectionPath() + "/impersonate/" + encodeURIComponent(record_id),
                                     std::move(options));
-    auto impersonated = std::make_unique<PocketBase>(client().base_url(), std::make_shared<BaseAuthStore>(),
-                                                client().lang(), client().shared_transport(),
-                                                client().shared_sse_transport());
-    impersonated->auth_store().save(data.value("token", std::string{}),
-                                    data.contains("record") ? data["record"] : json(nullptr));
+    auto impersonated = std::make_unique<PocketBase>(client().baseURL(), std::make_shared<BaseAuthStore>(),
+                                                client().lang(), client().sharedTransport(),
+                                                client().sharedSseTransport());
+    impersonated->authStore().save(data.value("token", std::string{}),
+                                   data.contains("record") ? data["record"] : json(nullptr));
     return impersonated;
 }
 
@@ -479,7 +479,7 @@ RecordAuthResponse RecordService::authWithOAuth2Code(const std::string& provider
         body["createData"] = create_data;
     }
     options["body"] = body;
-    return auth_response(client().send(base_collection_path() + "/auth-with-oauth2", std::move(options)));
+    return authResponse(client().send(baseCollectionPath() + "/auth-with-oauth2", std::move(options)));
 }
 
 RecordAuthResponse RecordService::authWithOAuth2(const std::string& provider_name,
@@ -507,7 +507,7 @@ RecordAuthResponse RecordService::authWithOAuth2(const std::string& provider_nam
         throw ClientResponseError(std::string("Missing or invalid provider \"") + provider_name + "\".");
     }
 
-    const auto parsed = split_origin(client().build_url("/api/realtime"));
+    const auto parsed = splitOrigin(client().buildURL("/api/realtime"));
 
     std::mutex mutex;
     std::condition_variable cv;
@@ -618,7 +618,7 @@ RecordAuthResponse RecordService::authWithOAuth2(const std::string& provider_nam
         };
         client().send("/api/realtime", subscribe_opts);
 
-        const auto redirect = client().build_url("/api/oauth2-redirect");
+        const auto redirect = client().buildURL("/api/oauth2-redirect");
         std::unordered_map<std::string, std::string> replacements{{"state", client_id}};
         if (config.contains("scopes") && config["scopes"].is_array() && !config["scopes"].empty()) {
             std::string scopes;
@@ -635,7 +635,7 @@ RecordAuthResponse RecordService::authWithOAuth2(const std::string& provider_nam
                 replacements["scope"] = scopes;
             }
         }
-        const auto auth_url = replace_query_params(
+        const auto auth_url = replaceQueryParams(
             provider.value("authURL", provider.value("authUrl", std::string{})) + redirect, replacements);
         url_callback(auth_url);
 
@@ -675,8 +675,8 @@ RecordAuthResponse RecordService::authWithOAuth2(const std::string& provider_nam
     }
 }
 
-void RecordService::sync_auth_record_after_delete(const std::string& id) {
-    auto& store = client().auth_store();
+void RecordService::syncAuthRecordAfterDelete(const std::string& id) {
+    auto& store = client().authStore();
     const auto current = store.record();
     if (!current.is_object() || current.value("id", std::string{}) != id) {
         return;

@@ -18,10 +18,7 @@ class CronService {
 public:
     explicit CronService(PocketBase& client);
 
-    std::vector<CronJob> get_full_list(json options = json::object());
-    std::vector<CronJob> getFullList(json options = json::object()) {
-        return get_full_list(std::move(options));
-    }
+    std::vector<CronJob> getFullList(json options = json::object());
 
     bool run(const std::string& job_id, json options = json::object());
 

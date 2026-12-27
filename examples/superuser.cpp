@@ -9,7 +9,7 @@ int main() {
 
     try {
         app.collection("_superusers").authWithPassword("admin@example.com", "1234567890");
-        const auto collections = app.collections().get_full_list();
+        const auto collections = app.collections().getFullList();
         std::cout << "collections: " << collections.size() << "\n";
         const auto health = app.health().check();
         std::cout << "health: " << health.value("message", "") << "\n";

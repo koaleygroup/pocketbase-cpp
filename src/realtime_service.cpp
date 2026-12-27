@@ -24,25 +24,25 @@ RealtimeService::~RealtimeService() {
     }
 }
 
-bool RealtimeService::is_connected() const {
+bool RealtimeService::isConnected() const {
     std::lock_guard<std::mutex> lock(mutex_);
     return !client_id_.empty() && !pending_connect_;
 }
 
-std::string RealtimeService::subscription_key(const std::string& topic, json options) const {
+std::string RealtimeService::subscriptionKey(const std::string& topic, json options) const {
     if (!options.is_object() || options.empty()) {
         return topic;
     }
-    options = normalize_send_options(std::move(options));
+    options = normalizeSendOptions(std::move(options));
     json serialized = {
         {"query", options.value("query", json::object())},
         {"headers", options.contains("headers") ? options["headers"] : json::object()},
     };
     return topic + (topic.find('?') == std::string::npos ? "?" : "&") + "options=" +
-           encode_uri_component(serialized.dump());
+           encodeURIComponent(serialized.dump());
 }
 
-json RealtimeService::parse_data(const std::string& payload) const {
+json RealtimeService::parseData(const std::string& payload) const {
     if (payload.empty()) {
         return json::object();
     }
@@ -53,7 +53,7 @@ json RealtimeService::parse_data(const std::string& payload) const {
     }
 }
 
-std::vector<std::string> RealtimeService::subscription_keys() const {
+std::vector<std::string> RealtimeService::subscriptionKeys() const {
     std::vector<std::string> keys;
     for (const auto& [key, listeners] : subscriptions_) {
         if (!listeners.empty()) {
@@ -63,7 +63,7 @@ std::vector<std::string> RealtimeService::subscription_keys() const {
     return keys;
 }
 
-bool RealtimeService::has_listeners() const {
+bool RealtimeService::hasListeners() const {
     for (const auto& [_, listeners] : subscriptions_) {
         if (!listeners.empty()) {
             return true;
@@ -72,8 +72,8 @@ bool RealtimeService::has_listeners() const {
     return false;
 }
 
-bool RealtimeService::has_unsent_subscriptions() const {
-    const auto latest = subscription_keys();
+bool RealtimeService::hasUnsentSubscriptions() const {
+    const auto latest = subscriptionKeys();
     if (latest.size() != last_sent_subscriptions_.size()) {
         return true;
     }
@@ -96,7 +96,7 @@ UnsubscribeFunc RealtimeService::subscribe(const std::string& topic,
         throw ClientResponseError(std::string("Missing subscription callback."));
     }
 
-    const auto key = subscription_key(topic, std::move(options));
+    const auto key = subscriptionKey(topic, std::move(options));
     std::size_t listener_id = 0;
     bool first_for_key = false;
     {
@@ -107,10 +107,10 @@ UnsubscribeFunc RealtimeService::subscribe(const std::string& topic,
         listeners.push_back(Listener{listener_id, std::move(callback)});
     }
 
-    if (!is_connected()) {
+    if (!isConnected()) {
         connect();
     } else if (first_for_key) {
-        submit_subscriptions();
+        submitSubscriptions();
     }
 
     return [this, topic, listener_id]() {
@@ -132,7 +132,7 @@ UnsubscribeFunc RealtimeService::subscribe(const std::string& topic,
             }
         }
         lock.unlock();
-        submit_subscriptions();
+        submitSubscriptions();
     };
 }
 
@@ -152,10 +152,10 @@ void RealtimeService::unsubscribe(const std::string& topic) {
             }
         }
     }
-    submit_subscriptions();
+    submitSubscriptions();
 }
 
-void RealtimeService::unsubscribe_by_prefix(const std::string& key_prefix) {
+void RealtimeService::unsubscribeByPrefix(const std::string& key_prefix) {
     bool found = false;
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -169,7 +169,7 @@ void RealtimeService::unsubscribe_by_prefix(const std::string& key_prefix) {
         }
     }
     if (found) {
-        submit_subscriptions();
+        submitSubscriptions();
     }
 }
 
@@ -192,14 +192,14 @@ void RealtimeService::connect() {
         connect_error_.clear();
     }
 
-    init_connect();
+    initConnect();
 
     std::unique_lock<std::mutex> lock(mutex_);
     cv_.wait_for(lock, std::chrono::milliseconds(kMaxConnectTimeoutMs),
                  [&] { return !pending_connect_; });
     if (pending_connect_) {
         lock.unlock();
-        connect_error("EventSource connect took too long.");
+        connectError("EventSource connect took too long.");
         lock.lock();
     }
     if (connect_failed_ || client_id_.empty()) {
@@ -208,33 +208,33 @@ void RealtimeService::connect() {
     }
 }
 
-void RealtimeService::init_connect() {
+void RealtimeService::initConnect() {
     disconnect(true);
 
-    client_->sse_transport().start(
-        client_->build_url("/api/realtime"),
-        [this](const SseMessage& message) { handle_message(message); },
-        [this](const std::string& error) { connect_error(error); });
+    client_->sseTransport().start(
+        client_->buildURL("/api/realtime"),
+        [this](const SseMessage& message) { handleMessage(message); },
+        [this](const std::string& error) { connectError(error); });
 }
 
-void RealtimeService::handle_message(const SseMessage& message) {
+void RealtimeService::handleMessage(const SseMessage& message) {
     if (message.event == "PB_CONNECT") {
-        const auto data = parse_data(message.data);
+        const auto data = parseData(message.data);
         {
             std::lock_guard<std::mutex> lock(mutex_);
             client_id_ = !message.id.empty() ? message.id : data.value("clientId", std::string{});
             last_sent_subscriptions_.clear();
         }
         try {
-            submit_subscriptions();
+            submitSubscriptions();
             for (int retries = 3; retries > 0; --retries) {
                 {
                     std::lock_guard<std::mutex> lock(mutex_);
-                    if (!has_unsent_subscriptions()) {
+                    if (!hasUnsentSubscriptions()) {
                         break;
                     }
                 }
-                submit_subscriptions();
+                submitSubscriptions();
             }
             {
                 std::lock_guard<std::mutex> lock(mutex_);
@@ -263,7 +263,7 @@ void RealtimeService::handle_message(const SseMessage& message) {
                 client_id_.clear();
                 last_sent_subscriptions_.clear();
             }
-            connect_error(ex.what());
+            connectError(ex.what());
         }
         return;
     }
@@ -276,7 +276,7 @@ void RealtimeService::handle_message(const SseMessage& message) {
             listeners = it->second;
         }
     }
-    const auto data = parse_data(message.data);
+    const auto data = parseData(message.data);
     for (const auto& listener : listeners) {
         if (listener.callback) {
             listener.callback(data);
@@ -284,12 +284,12 @@ void RealtimeService::handle_message(const SseMessage& message) {
     }
 }
 
-void RealtimeService::connect_error(const std::string& message) {
+void RealtimeService::connectError(const std::string& message) {
     bool should_reconnect = false;
     int delay_ms = 200;
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        if ((!client_id_.empty() || reconnect_attempts_ > 0) && has_listeners()) {
+        if ((!client_id_.empty() || reconnect_attempts_ > 0) && hasListeners()) {
             should_reconnect = true;
             const int index = std::min(reconnect_attempts_, 6);
             delay_ms = kReconnectIntervals[index];
@@ -313,13 +313,13 @@ void RealtimeService::connect_error(const std::string& message) {
     }
     reconnect_thread_ = std::thread([this, delay_ms]() {
         std::this_thread::sleep_for(std::chrono::milliseconds(delay_ms));
-        init_connect();
+        initConnect();
     });
 }
 
-void RealtimeService::submit_subscriptions() { send_subscriptions(); }
+void RealtimeService::submitSubscriptions() { sendSubscriptions(); }
 
-void RealtimeService::send_subscriptions() {
+void RealtimeService::sendSubscriptions() {
     std::string client_id;
     std::vector<std::string> keys;
     {
@@ -327,16 +327,16 @@ void RealtimeService::send_subscriptions() {
         if (client_id_.empty()) {
             return;
         }
-        if (!has_listeners()) {
+        if (!hasListeners()) {
             // disconnect outside lock
-        } else if (!has_unsent_subscriptions()) {
+        } else if (!hasUnsentSubscriptions()) {
             return;
         } else {
-            last_sent_subscriptions_ = subscription_keys();
+            last_sent_subscriptions_ = subscriptionKeys();
             keys = last_sent_subscriptions_;
             client_id = client_id_;
         }
-        if (!has_listeners()) {
+        if (!hasListeners()) {
             client_id.clear();
         }
     }
@@ -345,7 +345,7 @@ void RealtimeService::send_subscriptions() {
         bool empty = false;
         {
             std::lock_guard<std::mutex> lock(mutex_);
-            empty = !has_listeners();
+            empty = !hasListeners();
         }
         if (empty) {
             disconnect();
@@ -361,7 +361,7 @@ void RealtimeService::send_subscriptions() {
     try {
         client_->send("/api/realtime", std::move(options));
     } catch (const ClientResponseError& err) {
-        if (err.is_abort()) {
+        if (err.isAbort()) {
             return;
         }
         throw;
@@ -375,9 +375,9 @@ void RealtimeService::disconnect(bool from_reconnect) {
     {
         std::lock_guard<std::mutex> lock(mutex_);
         had_client = !client_id_.empty();
-        active = subscription_keys();
+        active = subscriptionKeys();
         if (!client_id_.empty()) {
-            client_->cancel_request("realtime_" + client_id_);
+            client_->cancelRequest("realtime_" + client_id_);
         }
         client_id_.clear();
         last_sent_subscriptions_.clear();
@@ -385,10 +385,10 @@ void RealtimeService::disconnect(bool from_reconnect) {
             reconnect_attempts_ = 0;
             pending_connect_ = false;
         }
-        hook = on_disconnect ? on_disconnect : onDisconnect;
+        hook = onDisconnect;
     }
 
-    client_->sse_transport().stop();
+    client_->sseTransport().stop();
 
     if (had_client && hook) {
         hook(active);

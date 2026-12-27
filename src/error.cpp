@@ -3,7 +3,7 @@
 namespace pb {
 namespace {
 
-std::string extract_message(const json& response, const json& data, const std::string& fallback) {
+std::string extractMessage(const json& response, const json& data, const std::string& fallback) {
     if (response.is_object() && response.contains("message") && response["message"].is_string()) {
         const auto message = response["message"].get<std::string>();
         if (!message.empty()) {
@@ -32,7 +32,7 @@ ClientResponseError::ClientResponseError(std::string url,
                                          json response,
                                          bool is_abort,
                                          std::exception_ptr original_error)
-    : std::runtime_error(extract_message(response, json::object(), "Something went wrong.")),
+    : std::runtime_error(extractMessage(response, json::object(), "Something went wrong.")),
       url_(std::move(url)),
       status_(status),
       response_(response.is_null() ? json::object() : std::move(response)),
@@ -51,12 +51,12 @@ ClientResponseError::ClientResponseError(const json& data, std::exception_ptr or
         } else if (data.contains("data")) {
             response_ = data["data"].is_null() ? json::object() : data["data"];
         }
-        const auto message = extract_message(response_, data, "Something went wrong.");
+        const auto message = extractMessage(response_, data, "Something went wrong.");
         static_cast<std::runtime_error&>(*this) = std::runtime_error(message);
     }
 }
 
-json ClientResponseError::to_json() const {
+json ClientResponseError::toJson() const {
     return json{
         {"url", url_},
         {"status", status_},

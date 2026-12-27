@@ -7,10 +7,10 @@ namespace pb {
 
 CollectionService::CollectionService(PocketBase& client) : CrudService(client) {}
 
-std::string CollectionService::base_crud_path() const { return "/api/collections"; }
+std::string CollectionService::baseCrudPath() const { return "/api/collections"; }
 
-ListResult<CollectionModel> CollectionService::get_list(int page, int per_page, json options) {
-    const auto list = CrudService::get_list(page, per_page, std::move(options));
+ListResult<CollectionModel> CollectionService::getList(int page, int per_page, json options) {
+    const auto list = CrudService::getList(page, per_page, std::move(options));
     ListResult<CollectionModel> out;
     out.page = list.page;
     out.per_page = list.per_page;
@@ -23,16 +23,16 @@ ListResult<CollectionModel> CollectionService::get_list(int page, int per_page, 
     return out;
 }
 
-std::vector<CollectionModel> CollectionService::get_full_list(json options) {
+std::vector<CollectionModel> CollectionService::getFullList(json options) {
     std::vector<CollectionModel> out;
-    for (const auto& item : CrudService::get_full_list(std::move(options))) {
+    for (const auto& item : CrudService::getFullList(std::move(options))) {
         out.emplace_back(item);
     }
     return out;
 }
 
-CollectionModel CollectionService::get_one(const std::string& id, json options) {
-    return CollectionModel(CrudService::get_one(id, std::move(options)));
+CollectionModel CollectionService::getOne(const std::string& id, json options) {
+    return CollectionModel(CrudService::getOne(id, std::move(options)));
 }
 
 CollectionModel CollectionService::create(json body, json options) {
@@ -48,27 +48,27 @@ bool CollectionService::truncate(const std::string& collection_id_or_name, json 
         options = json::object();
     }
     options["method"] = "DELETE";
-    client().send(base_crud_path() + "/" + encode_uri_component(collection_id_or_name) + "/truncate",
+    client().send(baseCrudPath() + "/" + encodeURIComponent(collection_id_or_name) + "/truncate",
                   std::move(options));
     return true;
 }
 
-bool CollectionService::import_collections(const json& collections, bool delete_missing, json options) {
+bool CollectionService::importCollections(const json& collections, bool delete_missing, json options) {
     if (!options.is_object()) {
         options = json::object();
     }
     options["method"] = "PUT";
     options["body"] = {{"collections", collections}, {"deleteMissing", delete_missing}};
-    client().send(base_crud_path() + "/import", std::move(options));
+    client().send(baseCrudPath() + "/import", std::move(options));
     return true;
 }
 
-std::map<std::string, CollectionModel> CollectionService::get_scaffolds(json options) {
+std::map<std::string, CollectionModel> CollectionService::getScaffolds(json options) {
     if (!options.is_object()) {
         options = json::object();
     }
     options["method"] = "GET";
-    const auto data = client().send(base_crud_path() + "/meta/scaffolds", std::move(options));
+    const auto data = client().send(baseCrudPath() + "/meta/scaffolds", std::move(options));
     std::map<std::string, CollectionModel> out;
     if (data.is_object()) {
         for (auto it = data.begin(); it != data.end(); ++it) {
@@ -78,15 +78,15 @@ std::map<std::string, CollectionModel> CollectionService::get_scaffolds(json opt
     return out;
 }
 
-json CollectionService::get_all_oauth2_providers(json options) {
+json CollectionService::getAllOAuth2Providers(json options) {
     if (!options.is_object()) {
         options = json::object();
     }
     options["method"] = "GET";
-    return client().send(base_crud_path() + "/meta/oauth2-providers", std::move(options));
+    return client().send(baseCrudPath() + "/meta/oauth2-providers", std::move(options));
 }
 
-json CollectionService::dry_run_view_query(const std::string& query, json options) {
+json CollectionService::dryRunViewQuery(const std::string& query, json options) {
     if (!options.is_object()) {
         options = json::object();
     }
@@ -94,7 +94,7 @@ json CollectionService::dry_run_view_query(const std::string& query, json option
     json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
     body["query"] = query;
     options["body"] = body;
-    return client().send(base_crud_path() + "/meta/dry-run-view", std::move(options));
+    return client().send(baseCrudPath() + "/meta/dry-run-view", std::move(options));
 }
 
 }  // namespace pb

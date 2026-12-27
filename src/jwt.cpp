@@ -8,7 +8,7 @@
 namespace pb {
 namespace {
 
-std::string base64_url_decode(std::string_view input) {
+std::string base64UrlDecode(std::string_view input) {
     std::string b64(input);
     for (char& c : b64) {
         if (c == '-') {
@@ -62,7 +62,7 @@ std::string base64_url_decode(std::string_view input) {
     return out;
 }
 
-std::vector<std::string_view> split_token(std::string_view token) {
+std::vector<std::string_view> splitToken(std::string_view token) {
     std::vector<std::string_view> parts;
     std::size_t start = 0;
     while (start <= token.size()) {
@@ -79,13 +79,13 @@ std::vector<std::string_view> split_token(std::string_view token) {
 
 }  // namespace
 
-json get_token_payload(std::string_view token) {
-    const auto parts = split_token(token);
+json getTokenPayload(std::string_view token) {
+    const auto parts = splitToken(token);
     if (parts.size() != 3 || parts[1].empty()) {
         return json::object();
     }
     try {
-        const auto decoded = base64_url_decode(parts[1]);
+        const auto decoded = base64UrlDecode(parts[1]);
         auto payload = json::parse(decoded);
         return payload.is_object() ? payload : json::object();
     } catch (...) {
@@ -93,8 +93,8 @@ json get_token_payload(std::string_view token) {
     }
 }
 
-bool is_token_expired(std::string_view token, int threshold_seconds) {
-    const auto payload = get_token_payload(token);
+bool isTokenExpired(std::string_view token, int threshold_seconds) {
+    const auto payload = getTokenPayload(token);
     if (payload.is_object() && !payload.empty()) {
         if (!payload.contains("exp") || !payload["exp"].is_number()) {
             return false;
@@ -108,15 +108,15 @@ bool is_token_expired(std::string_view token, int threshold_seconds) {
     return true;
 }
 
-bool is_token_valid(std::string_view token, int threshold_seconds) {
+bool isTokenValid(std::string_view token, int threshold_seconds) {
     if (token.empty()) {
         return false;
     }
-    const auto parts = split_token(token);
+    const auto parts = splitToken(token);
     if (parts.size() != 3) {
         return false;
     }
-    return !is_token_expired(token, threshold_seconds);
+    return !isTokenExpired(token, threshold_seconds);
 }
 
 }  // namespace pb
