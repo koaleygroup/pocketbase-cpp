@@ -13,4 +13,5 @@ target_sources(pocketbase
         models.cpp
         crud_service.cpp
         file_service.cpp
+        collection_service.cpp
 )

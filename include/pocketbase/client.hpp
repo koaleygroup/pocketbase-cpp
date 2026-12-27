@@ -15,6 +15,7 @@
 
 namespace pocketbase {
 
+class CollectionService;
 class FileService;
 class RecordService;
 
@@ -70,6 +71,8 @@ public:
 
     FileService& files();
     const FileService& files() const;
+    CollectionService& collections();
+    const CollectionService& collections() const;
 
     std::chrono::milliseconds timeout{120000};
 
@@ -80,6 +83,7 @@ private:
     std::shared_ptr<HttpTransport> transport_;
     std::unordered_map<std::string, std::unique_ptr<RecordService>> record_services_;
     std::unique_ptr<FileService> files_;
+    std::unique_ptr<CollectionService> collections_;
     bool enable_auto_cancellation_ = true;
     bool enable_auto_clear_auth_store_ = true;
     std::mutex cancel_mutex_;
