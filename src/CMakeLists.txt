@@ -8,4 +8,6 @@ target_sources(pocketbase
         http.cpp
         auth_store.cpp
         cookie.cpp
+        client.cpp
+        record_service.cpp
 )

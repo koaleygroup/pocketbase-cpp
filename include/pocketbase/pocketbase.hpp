@@ -1,6 +1,8 @@
 #pragma once
 
 #include <pocketbase/auth_store.hpp>
+#include <pocketbase/client.hpp>
+#include <pocketbase/services/record_service.hpp>
 #include <pocketbase/cookie.hpp>
 #include <pocketbase/error.hpp>
 #include <pocketbase/filter.hpp>
