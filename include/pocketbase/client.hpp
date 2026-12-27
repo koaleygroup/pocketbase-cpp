@@ -1,7 +1,10 @@
 #pragma once
 
 #include <chrono>
+#include <functional>
 #include <memory>
+#include <mutex>
+#include <optional>
 #include <string>
 #include <unordered_map>
 
@@ -39,6 +42,19 @@ public:
 
     json send(const std::string& path, json options = json::object());
 
+    Client& auto_cancellation(bool enable);
+    Client& autoCancellation(bool enable) { return auto_cancellation(enable); }
+    Client& cancel_request(const std::string& request_key);
+    Client& cancelRequest(const std::string& request_key) { return cancel_request(request_key); }
+    Client& cancel_all_requests();
+    Client& cancelAllRequests() { return cancel_all_requests(); }
+
+    Client& auto_clear_auth_store(bool enable);
+    Client& autoClearAuthStore(bool enable) { return auto_clear_auth_store(enable); }
+
+    std::function<json(std::string& url, json& options)> before_send;
+    std::function<json(const HttpResponse& response, json data, const json& options)> after_send;
+
     std::string filter(std::string_view expr, const json& params = json::object()) const {
         return pocketbase::filter(expr, params);
     }
@@ -53,6 +69,10 @@ private:
     std::shared_ptr<BaseAuthStore> auth_store_;
     std::shared_ptr<HttpTransport> transport_;
     std::unordered_map<std::string, std::unique_ptr<RecordService>> record_services_;
+    bool enable_auto_cancellation_ = true;
+    bool enable_auto_clear_auth_store_ = true;
+    std::mutex cancel_mutex_;
+    std::unordered_map<std::string, std::string> pending_requests_;
 };
 
 using PocketBase = Client;

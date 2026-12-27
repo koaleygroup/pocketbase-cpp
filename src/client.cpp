@@ -62,9 +62,50 @@ std::string Client::build_url(const std::string& path) const {
     return url;
 }
 
+Client& Client::auto_cancellation(bool enable) {
+    enable_auto_cancellation_ = enable;
+    return *this;
+}
+
+Client& Client::cancel_request(const std::string& request_key) {
+    {
+        std::lock_guard<std::mutex> lock(cancel_mutex_);
+        pending_requests_.erase(request_key);
+    }
+    transport_->cancel(request_key);
+    return *this;
+}
+
+Client& Client::cancel_all_requests() {
+    {
+        std::lock_guard<std::mutex> lock(cancel_mutex_);
+        pending_requests_.clear();
+    }
+    transport_->cancel_all();
+    return *this;
+}
+
+Client& Client::auto_clear_auth_store(bool enable) {
+    enable_auto_clear_auth_store_ = enable;
+    return *this;
+}
+
 json Client::send(const std::string& path, json options) {
     options = normalize_send_options(std::move(options));
     std::string url = build_url(path);
+
+    if (before_send) {
+        auto result = before_send(url, options);
+        if (result.is_object()) {
+            if (result.contains("url") && result["url"].is_string()) {
+                url = result["url"].get<std::string>();
+            }
+            if (result.contains("options") && result["options"].is_object()) {
+                options = result["options"];
+            }
+        }
+        options = normalize_send_options(std::move(options));
+    }
 
     const auto query = serialize_query_params(options.value("query", json::object()));
     if (!query.empty()) {
@@ -98,8 +139,21 @@ json Client::send(const std::string& path, json options) {
     request.body = prepared.json_body;
     request.fields = prepared.fields;
     request.files = prepared.files;
-    if (options.contains("requestKey") && options["requestKey"].is_string()) {
-        request.request_key = options["requestKey"].get<std::string>();
+    std::optional<std::string> request_key;
+    if (options.contains("requestKey")) {
+        if (options["requestKey"].is_null()) {
+            request_key.reset();
+        } else if (options["requestKey"].is_string()) {
+            request_key = options["requestKey"].get<std::string>();
+        }
+    } else if (enable_auto_cancellation_) {
+        request_key = method + " " + path;
+    }
+    if (request_key && !request_key->empty()) {
+        cancel_request(*request_key);
+        request.request_key = *request_key;
+        std::lock_guard<std::mutex> lock(cancel_mutex_);
+        pending_requests_[*request_key] = *request_key;
     }
     for (auto it = headers.begin(); it != headers.end(); ++it) {
         request.headers[it.key()] =
@@ -122,8 +176,21 @@ json Client::send(const std::string& path, json options) {
         throw ClientResponseError(url, 0, json{{"message", response.error}});
     }
 
+    if (request_key) {
+        std::lock_guard<std::mutex> lock(cancel_mutex_);
+        pending_requests_.erase(*request_key);
+    }
+
     json data = parse_response_body(response.body);
+    if (after_send) {
+        data = after_send(response, data, options);
+    }
     if (response.status >= 400) {
+        if (enable_auto_clear_auth_store_ && response.status == 401 &&
+            !auth_store_->token().empty() &&
+            header_value(headers, "Authorization") == auth_store_->token()) {
+            auth_store_->clear();
+        }
         throw ClientResponseError(url, response.status, data);
     }
     return data;
