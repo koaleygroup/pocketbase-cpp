@@ -16,6 +16,9 @@ option(POCKETBASE_BUILD_EXAMPLES "Build PocketBase C++ SDK examples" ON)
 option(POCKETBASE_BUILD_TESTS "Build PocketBase C++ SDK tests" ON)
 option(POCKETBASE_ENABLE_SSL "Enable HTTPS via OpenSSL when available" ON)
 
+list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
+include(Dependencies)
+
 add_library(pocketbase)
 add_library(pocketbase::pocketbase ALIAS pocketbase)
 
@@ -25,6 +28,12 @@ target_include_directories(pocketbase
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>
+)
+
+target_link_libraries(pocketbase
+    PUBLIC
+        nlohmann_json::nlohmann_json
+        httplib::httplib
 )
 
 add_subdirectory(src)
