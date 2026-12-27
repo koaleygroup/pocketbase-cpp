@@ -4,4 +4,5 @@ target_sources(pocketbase
         error.cpp
         jwt.cpp
         filter.cpp
+        form.cpp
 )
