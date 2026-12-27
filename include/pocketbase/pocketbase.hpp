@@ -1,5 +1,6 @@
 #pragma once
 
+#include <pocketbase/error.hpp>
 #include <pocketbase/json.hpp>
 #include <pocketbase/version.hpp>
 
