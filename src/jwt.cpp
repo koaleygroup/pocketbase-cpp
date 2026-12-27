@@ -95,14 +95,17 @@ json get_token_payload(std::string_view token) {
 
 bool is_token_expired(std::string_view token, int threshold_seconds) {
     const auto payload = get_token_payload(token);
-    if (!payload.contains("exp") || !payload["exp"].is_number()) {
-        return true;
+    if (payload.is_object() && !payload.empty()) {
+        if (!payload.contains("exp") || !payload["exp"].is_number()) {
+            return false;
+        }
+        const auto exp = payload["exp"].get<std::int64_t>();
+        const auto now = std::chrono::duration_cast<std::chrono::seconds>(
+                             std::chrono::system_clock::now().time_since_epoch())
+                             .count();
+        return (exp - threshold_seconds) <= now;
     }
-    const auto exp = payload["exp"].get<std::int64_t>();
-    const auto now = std::chrono::duration_cast<std::chrono::seconds>(
-                         std::chrono::system_clock::now().time_since_epoch())
-                         .count();
-    return (exp - threshold_seconds) < now;
+    return true;
 }
 
 bool is_token_valid(std::string_view token, int threshold_seconds) {
