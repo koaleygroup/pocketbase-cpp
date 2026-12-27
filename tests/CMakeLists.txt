@@ -1,6 +1,7 @@
 add_executable(pocketbase_tests
     test_core.cpp
     test_crud_records.cpp
+    test_services.cpp
 )
 
 target_include_directories(pocketbase_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
