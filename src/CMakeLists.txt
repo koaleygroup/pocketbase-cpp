@@ -2,4 +2,5 @@ target_sources(pocketbase
     PRIVATE
         pocketbase.cpp
         error.cpp
+        jwt.cpp
 )
