@@ -21,4 +21,6 @@ target_sources(pocketbase
         cron_service.cpp
         sql_service.cpp
         batch_service.cpp
+        sse.cpp
+        realtime_service.cpp
 )

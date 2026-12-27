@@ -9,6 +9,7 @@
 #include <pocketbase/services/file_service.hpp>
 #include <pocketbase/services/health_service.hpp>
 #include <pocketbase/services/log_service.hpp>
+#include <pocketbase/services/realtime_service.hpp>
 #include <pocketbase/services/record_service.hpp>
 #include <pocketbase/services/settings_service.hpp>
 #include <pocketbase/services/sql_service.hpp>
@@ -54,11 +55,13 @@ json parse_response_body(const std::string& body) {
 Client::Client(std::string base_url,
                std::shared_ptr<BaseAuthStore> auth_store,
                std::string lang,
-               std::shared_ptr<HttpTransport> transport)
+               std::shared_ptr<HttpTransport> transport,
+               std::shared_ptr<SseTransport> sse_transport)
     : base_url_(std::move(base_url)),
       lang_(std::move(lang)),
       auth_store_(auth_store ? std::move(auth_store) : std::make_shared<BaseAuthStore>()),
       transport_(transport ? std::move(transport) : default_http_transport()),
+      sse_transport_(sse_transport ? std::move(sse_transport) : default_sse_transport()),
       files_(std::make_unique<FileService>(*this)),
       collections_(std::make_unique<CollectionService>(*this)),
       logs_(std::make_unique<LogService>(*this)),
@@ -66,7 +69,8 @@ Client::Client(std::string base_url,
       settings_(std::make_unique<SettingsService>(*this)),
       backups_(std::make_unique<BackupService>(*this)),
       crons_(std::make_unique<CronService>(*this)),
-      sql_(std::make_unique<SQLService>(*this)) {}
+      sql_(std::make_unique<SQLService>(*this)),
+      realtime_(std::make_unique<RealtimeService>(*this)) {}
 
 Client::~Client() = default;
 
@@ -231,6 +235,8 @@ CronService& Client::crons() { return *crons_; }
 const CronService& Client::crons() const { return *crons_; }
 SQLService& Client::sql() { return *sql_; }
 const SQLService& Client::sql() const { return *sql_; }
+RealtimeService& Client::realtime() { return *realtime_; }
+const RealtimeService& Client::realtime() const { return *realtime_; }
 
 std::unique_ptr<BatchService> Client::create_batch() {
     return std::make_unique<BatchService>(*this);

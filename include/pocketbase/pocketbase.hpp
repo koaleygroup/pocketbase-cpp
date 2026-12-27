@@ -12,12 +12,14 @@
 #include <pocketbase/services/log_service.hpp>
 #include <pocketbase/services/settings_service.hpp>
 #include <pocketbase/services/sql_service.hpp>
+#include <pocketbase/services/realtime_service.hpp>
 #include <pocketbase/services/record_service.hpp>
 #include <pocketbase/cookie.hpp>
 #include <pocketbase/error.hpp>
 #include <pocketbase/filter.hpp>
 #include <pocketbase/form.hpp>
 #include <pocketbase/http.hpp>
+#include <pocketbase/sse.hpp>
 #include <pocketbase/jwt.hpp>
 #include <pocketbase/json.hpp>
 #include <pocketbase/models.hpp>

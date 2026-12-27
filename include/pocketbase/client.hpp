@@ -12,6 +12,7 @@
 #include <pocketbase/filter.hpp>
 #include <pocketbase/http.hpp>
 #include <pocketbase/json.hpp>
+#include <pocketbase/sse.hpp>
 
 namespace pocketbase {
 
@@ -22,6 +23,7 @@ class CronService;
 class FileService;
 class HealthService;
 class LogService;
+class RealtimeService;
 class RecordService;
 class SettingsService;
 class SQLService;
@@ -31,7 +33,8 @@ public:
     explicit Client(std::string base_url = "/",
                     std::shared_ptr<BaseAuthStore> auth_store = nullptr,
                     std::string lang = "en-US",
-                    std::shared_ptr<HttpTransport> transport = nullptr);
+                    std::shared_ptr<HttpTransport> transport = nullptr,
+                    std::shared_ptr<SseTransport> sse_transport = nullptr);
     ~Client();
     Client(const Client&) = delete;
     Client& operator=(const Client&) = delete;
@@ -50,6 +53,7 @@ public:
     BaseAuthStore& authStore() { return auth_store(); }
 
     HttpTransport& transport() { return *transport_; }
+    SseTransport& sse_transport() { return *sse_transport_; }
 
     std::string build_url(const std::string& path) const;
     std::string buildURL(const std::string& path) const { return build_url(path); }
@@ -92,6 +96,8 @@ public:
     const CronService& crons() const;
     SQLService& sql();
     const SQLService& sql() const;
+    RealtimeService& realtime();
+    const RealtimeService& realtime() const;
 
     std::unique_ptr<BatchService> create_batch();
     std::unique_ptr<BatchService> createBatch();
@@ -103,6 +109,7 @@ private:
     std::string lang_;
     std::shared_ptr<BaseAuthStore> auth_store_;
     std::shared_ptr<HttpTransport> transport_;
+    std::shared_ptr<SseTransport> sse_transport_;
     std::unordered_map<std::string, std::unique_ptr<RecordService>> record_services_;
     std::unique_ptr<FileService> files_;
     std::unique_ptr<CollectionService> collections_;
@@ -112,6 +119,7 @@ private:
     std::unique_ptr<BackupService> backups_;
     std::unique_ptr<CronService> crons_;
     std::unique_ptr<SQLService> sql_;
+    std::unique_ptr<RealtimeService> realtime_;
     bool enable_auto_cancellation_ = true;
     bool enable_auto_clear_auth_store_ = true;
     std::mutex cancel_mutex_;
