@@ -17,6 +17,8 @@ namespace pocketbase {
 
 class CollectionService;
 class FileService;
+class HealthService;
+class LogService;
 class RecordService;
 
 class Client {
@@ -73,6 +75,10 @@ public:
     const FileService& files() const;
     CollectionService& collections();
     const CollectionService& collections() const;
+    LogService& logs();
+    const LogService& logs() const;
+    HealthService& health();
+    const HealthService& health() const;
 
     std::chrono::milliseconds timeout{120000};
 
@@ -84,6 +90,8 @@ private:
     std::unordered_map<std::string, std::unique_ptr<RecordService>> record_services_;
     std::unique_ptr<FileService> files_;
     std::unique_ptr<CollectionService> collections_;
+    std::unique_ptr<LogService> logs_;
+    std::unique_ptr<HealthService> health_;
     bool enable_auto_cancellation_ = true;
     bool enable_auto_clear_auth_store_ = true;
     std::mutex cancel_mutex_;

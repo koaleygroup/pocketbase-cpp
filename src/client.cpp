@@ -4,6 +4,8 @@
 #include <pocketbase/form.hpp>
 #include <pocketbase/services/collection_service.hpp>
 #include <pocketbase/services/file_service.hpp>
+#include <pocketbase/services/health_service.hpp>
+#include <pocketbase/services/log_service.hpp>
 #include <pocketbase/services/record_service.hpp>
 
 #include <cctype>
@@ -53,7 +55,9 @@ Client::Client(std::string base_url,
       auth_store_(auth_store ? std::move(auth_store) : std::make_shared<BaseAuthStore>()),
       transport_(transport ? std::move(transport) : default_http_transport()),
       files_(std::make_unique<FileService>(*this)),
-      collections_(std::make_unique<CollectionService>(*this)) {}
+      collections_(std::make_unique<CollectionService>(*this)),
+      logs_(std::make_unique<LogService>(*this)),
+      health_(std::make_unique<HealthService>(*this)) {}
 
 Client::~Client() = default;
 
@@ -206,6 +210,10 @@ FileService& Client::files() { return *files_; }
 const FileService& Client::files() const { return *files_; }
 CollectionService& Client::collections() { return *collections_; }
 const CollectionService& Client::collections() const { return *collections_; }
+LogService& Client::logs() { return *logs_; }
+const LogService& Client::logs() const { return *logs_; }
+HealthService& Client::health() { return *health_; }
+const HealthService& Client::health() const { return *health_; }
 
 RecordService& Client::collection(const std::string& id_or_name) {
     auto it = record_services_.find(id_or_name);
