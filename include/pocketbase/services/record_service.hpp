@@ -46,6 +46,30 @@ public:
         return delete_one(id, std::move(options));
     }
 
+    RecordAuthResponse auth_response(const json& response);
+    RecordAuthResponse authWithPassword(const std::string& username_or_email,
+                                        const std::string& password,
+                                        json options = json::object());
+    RecordAuthResponse auth_with_password(const std::string& username_or_email,
+                                          const std::string& password,
+                                          json options = json::object()) {
+        return authWithPassword(username_or_email, password, std::move(options));
+    }
+    RecordAuthResponse authRefresh(json options = json::object());
+    RecordAuthResponse auth_refresh(json options = json::object()) { return authRefresh(std::move(options)); }
+
+    bool requestVerification(const std::string& email, json options = json::object());
+    bool confirmVerification(const std::string& token, json options = json::object());
+    bool requestPasswordReset(const std::string& email, json options = json::object());
+    bool confirmPasswordReset(const std::string& token,
+                              const std::string& password,
+                              const std::string& password_confirm,
+                              json options = json::object());
+    bool requestEmailChange(const std::string& new_email, json options = json::object());
+    bool confirmEmailChange(const std::string& token,
+                            const std::string& password,
+                            json options = json::object());
+
 private:
     void sync_auth_record_after_update(const RecordModel& record);
     void sync_auth_record_after_delete(const std::string& id);

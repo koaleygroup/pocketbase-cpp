@@ -2,6 +2,7 @@
 
 #include <pocketbase/client.hpp>
 #include <pocketbase/form.hpp>
+#include <pocketbase/jwt.hpp>
 
 namespace pocketbase {
 namespace {
@@ -105,6 +106,134 @@ void RecordService::sync_auth_record_after_update(const RecordModel& record) {
         }
     }
     store.save(store.token(), merged);
+}
+
+RecordAuthResponse RecordService::auth_response(const json& response) {
+    RecordAuthResponse result;
+    result.token = response.value("token", std::string{});
+    if (response.contains("record") && response["record"].is_object()) {
+        result.record = RecordModel(response["record"]);
+    }
+    result.meta = response;
+    if (!result.token.empty()) {
+        client().auth_store().save(result.token, result.record.data());
+    }
+    return result;
+}
+
+RecordAuthResponse RecordService::authWithPassword(const std::string& username_or_email,
+                                                   const std::string& password,
+                                                   json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "POST";
+    json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
+    body["identity"] = username_or_email;
+    body["password"] = password;
+    options["body"] = body;
+    return auth_response(client().send(base_collection_path() + "/auth-with-password", std::move(options)));
+}
+
+RecordAuthResponse RecordService::authRefresh(json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "POST";
+    auto result = auth_response(client().send(base_collection_path() + "/auth-refresh", std::move(options)));
+    return result;
+}
+
+bool RecordService::requestVerification(const std::string& email, json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "POST";
+    json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
+    body["email"] = email;
+    options["body"] = body;
+    client().send(base_collection_path() + "/request-verification", std::move(options));
+    return true;
+}
+
+bool RecordService::confirmVerification(const std::string& token, json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "POST";
+    json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
+    body["token"] = token;
+    options["body"] = body;
+    client().send(base_collection_path() + "/confirm-verification", std::move(options));
+
+    auto& store = client().auth_store();
+    auto current = store.record();
+    if (current.is_object() && !current.value("verified", false)) {
+        const auto payload = get_token_payload(token);
+        if (payload.value("id", std::string{}) == current.value("id", std::string{}) &&
+            payload.value("collectionId", std::string{}) == current.value("collectionId", std::string{})) {
+            current["verified"] = true;
+            store.save(store.token(), current);
+        }
+    }
+    return true;
+}
+
+bool RecordService::requestPasswordReset(const std::string& email, json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "POST";
+    json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
+    body["email"] = email;
+    options["body"] = body;
+    client().send(base_collection_path() + "/request-password-reset", std::move(options));
+    return true;
+}
+
+bool RecordService::confirmPasswordReset(const std::string& token,
+                                         const std::string& password,
+                                         const std::string& password_confirm,
+                                         json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "POST";
+    json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
+    body["token"] = token;
+    body["password"] = password;
+    body["passwordConfirm"] = password_confirm;
+    options["body"] = body;
+    client().send(base_collection_path() + "/confirm-password-reset", std::move(options));
+    return true;
+}
+
+bool RecordService::requestEmailChange(const std::string& new_email, json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "POST";
+    json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
+    body["newEmail"] = new_email;
+    options["body"] = body;
+    client().send(base_collection_path() + "/request-email-change", std::move(options));
+    return true;
+}
+
+bool RecordService::confirmEmailChange(const std::string& token,
+                                       const std::string& password,
+                                       json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "POST";
+    json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
+    body["token"] = token;
+    body["password"] = password;
+    options["body"] = body;
+    client().send(base_collection_path() + "/confirm-email-change", std::move(options));
+    client().auth_store().clear();
+    return true;
 }
 
 void RecordService::sync_auth_record_after_delete(const std::string& id) {
