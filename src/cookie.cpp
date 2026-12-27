@@ -6,7 +6,7 @@
 #include <cctype>
 #include <cstdlib>
 
-namespace pocketbase {
+namespace pb {
 namespace {
 
 std::string trim(std::string value) {
@@ -93,4 +93,4 @@ std::string cookie_serialize(const std::string& name,
     return result;
 }
 
-}  // namespace pocketbase
+}  // namespace pb

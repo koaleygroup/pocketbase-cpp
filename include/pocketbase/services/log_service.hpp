@@ -4,13 +4,13 @@
 
 #include <pocketbase/models.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-class Client;
+class PocketBase;
 
 class LogService {
 public:
-    explicit LogService(Client& client);
+    explicit LogService(PocketBase& client);
 
     ListResult<LogModel> get_list(int page = 1, int per_page = 30, json options = json::object());
     ListResult<LogModel> getList(int page = 1, int perPage = 30, json options = json::object()) {
@@ -28,7 +28,7 @@ public:
     bool truncate(json options = json::object());
 
 private:
-    Client* client_;
+    PocketBase* client_;
 };
 
-}  // namespace pocketbase
+}  // namespace pb

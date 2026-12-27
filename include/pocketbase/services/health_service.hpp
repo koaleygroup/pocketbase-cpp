@@ -2,18 +2,18 @@
 
 #include <pocketbase/json.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-class Client;
+class PocketBase;
 
 class HealthService {
 public:
-    explicit HealthService(Client& client);
+    explicit HealthService(PocketBase& client);
 
     json check(json options = json::object());
 
 private:
-    Client* client_;
+    PocketBase* client_;
 };
 
-}  // namespace pocketbase
+}  // namespace pb

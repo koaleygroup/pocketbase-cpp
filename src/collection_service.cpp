@@ -3,9 +3,9 @@
 #include <pocketbase/client.hpp>
 #include <pocketbase/form.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-CollectionService::CollectionService(Client& client) : CrudService(client) {}
+CollectionService::CollectionService(PocketBase& client) : CrudService(client) {}
 
 std::string CollectionService::base_crud_path() const { return "/api/collections"; }
 
@@ -97,4 +97,4 @@ json CollectionService::dry_run_view_query(const std::string& query, json option
     return client().send(base_crud_path() + "/meta/dry-run-view", std::move(options));
 }
 
-}  // namespace pocketbase
+}  // namespace pb

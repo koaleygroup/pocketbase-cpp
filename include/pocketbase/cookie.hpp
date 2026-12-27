@@ -4,7 +4,7 @@
 #include <optional>
 #include <string>
 
-namespace pocketbase {
+namespace pb {
 
 struct CookieSerializeOptions {
     std::optional<int> max_age;
@@ -21,4 +21,4 @@ std::string cookie_serialize(const std::string& name,
                              const std::string& value,
                              const CookieSerializeOptions& options = {});
 
-}  // namespace pocketbase
+}  // namespace pb

@@ -2,9 +2,9 @@
 
 #include <pocketbase/client.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-SQLService::SQLService(Client& client) : client_(&client) {}
+SQLService::SQLService(PocketBase& client) : client_(&client) {}
 
 json SQLService::run(const std::string& query, json options) {
     if (!options.is_object()) {
@@ -17,4 +17,4 @@ json SQLService::run(const std::string& query, json options) {
     return client_->send("/api/sql", std::move(options));
 }
 
-}  // namespace pocketbase
+}  // namespace pb

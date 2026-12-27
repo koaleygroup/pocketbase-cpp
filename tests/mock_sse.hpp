@@ -5,7 +5,7 @@
 
 #include <pocketbase/sse.hpp>
 
-namespace pocketbase::test {
+namespace pb::test {
 
 class FakeSseTransport : public SseTransport {
 public:
@@ -50,4 +50,4 @@ private:
     std::function<void(const std::string& error)> on_error_;
 };
 
-}  // namespace pocketbase::test
+}  // namespace pb::test

@@ -4,9 +4,9 @@
 #include <pocketbase/error.hpp>
 #include <pocketbase/form.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-LogService::LogService(Client& client) : client_(&client) {}
+LogService::LogService(PocketBase& client) : client_(&client) {}
 
 ListResult<LogModel> LogService::get_list(int page, int per_page, json options) {
     if (!options.is_object()) {
@@ -52,4 +52,4 @@ bool LogService::truncate(json options) {
     return true;
 }
 
-}  // namespace pocketbase
+}  // namespace pb

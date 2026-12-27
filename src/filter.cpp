@@ -3,7 +3,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace pocketbase {
+namespace pb {
 namespace {
 
 std::string stringify_filter_value(const json& value) {
@@ -61,4 +61,4 @@ std::string filter(std::string_view expr, const json& params) {
     return out;
 }
 
-}  // namespace pocketbase
+}  // namespace pb

@@ -4,18 +4,18 @@
 
 #include <pocketbase/json.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-class Client;
+class PocketBase;
 
 class SQLService {
 public:
-    explicit SQLService(Client& client);
+    explicit SQLService(PocketBase& client);
 
     json run(const std::string& query, json options = json::object());
 
 private:
-    Client* client_;
+    PocketBase* client_;
 };
 
-}  // namespace pocketbase
+}  // namespace pb

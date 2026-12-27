@@ -7,16 +7,16 @@
 
 #include "mock_http.hpp"
 
-using pocketbase::BaseAuthStore;
-using pocketbase::Client;
-using pocketbase::ClientResponseError;
-using pocketbase::FileAuthStore;
-using pocketbase::filter;
-using pocketbase::get_token_payload;
-using pocketbase::is_token_expired;
-using pocketbase::is_token_valid;
-using pocketbase::json;
-using pocketbase::test::make_mock;
+using pb::BaseAuthStore;
+using pb::PocketBase;
+using pb::ClientResponseError;
+using pb::FileAuthStore;
+using pb::filter;
+using pb::get_token_payload;
+using pb::is_token_expired;
+using pb::is_token_valid;
+using pb::json;
+using pb::test::make_mock;
 
 namespace {
 
@@ -29,9 +29,9 @@ const char* kFutureToken =
 
 }  // namespace
 
-TEST_CASE("Client constructor and collection cache", "[client]") {
+TEST_CASE("PocketBase constructor and collection cache", "[client]") {
     auto mock = make_mock();
-    Client client("test_base_url", nullptr, "test_language", mock);
+    PocketBase client("test_base_url", nullptr, "test_language", mock);
 
     REQUIRE(client.base_url() == "test_base_url");
     REQUIRE(client.lang() == "test_language");
@@ -47,19 +47,19 @@ TEST_CASE("Client constructor and collection cache", "[client]") {
     REQUIRE(&client.admins() == &client.collection("_superusers"));
 }
 
-TEST_CASE("Client buildURL concatenates paths", "[client]") {
-    Client trailing("test_base_url/");
+TEST_CASE("PocketBase buildURL concatenates paths", "[client]") {
+    PocketBase trailing("test_base_url/");
     REQUIRE(trailing.build_url("test123") == "test_base_url/test123");
     REQUIRE(trailing.build_url("/test123") == "test_base_url/test123");
 
-    Client plain("test_base_url");
+    PocketBase plain("test_base_url");
     REQUIRE(plain.build_url("test123") == "test_base_url/test123");
     REQUIRE(plain.build_url("/test123") == "test_base_url/test123");
 }
 
-TEST_CASE("Client send serializes query, auth, and language headers", "[client]") {
+TEST_CASE("PocketBase send serializes query, auth, and language headers", "[client]") {
     auto mock = make_mock();
-    Client client("test_base_url", nullptr, "test_language_A", mock);
+    PocketBase client("test_base_url", nullptr, "test_language_A", mock);
     mock->on("GET", "test_base_url/123?queryA=456", 200, R"({"ok":true})");
 
     const auto data = client.send("/123", json{{"queryA", 456}, {"queryB", nullptr}});
@@ -73,9 +73,9 @@ TEST_CASE("Client send serializes query, auth, and language headers", "[client]"
     REQUIRE(mock->last().headers.at("Authorization") == "token123");
 }
 
-TEST_CASE("Client send hooks and error handling", "[client]") {
+TEST_CASE("PocketBase send hooks and error handling", "[client]") {
     auto mock = make_mock();
-    Client client("test_base_url", nullptr, "en-US", mock);
+    PocketBase client("test_base_url", nullptr, "en-US", mock);
 
     client.before_send = [](std::string& url, json& options) {
         options["headers"] = json{{"X-Custom-Header", "456"}};
@@ -88,7 +88,7 @@ TEST_CASE("Client send hooks and error handling", "[client]") {
     REQUIRE(mock->last().headers.at("X-Custom-Header") == "456");
 
     client.before_send = nullptr;
-    client.after_send = [](const pocketbase::HttpResponse&, json, const json&) { return json{{"replaced", true}}; };
+    client.after_send = [](const pb::HttpResponse&, json, const json&) { return json{{"replaced", true}}; };
     mock->on("GET", "test_base_url/after", 200, R"({"value":1})");
     REQUIRE(client.send("/after")["replaced"] == true);
 
@@ -96,9 +96,9 @@ TEST_CASE("Client send hooks and error handling", "[client]") {
     REQUIRE_THROWS_AS(client.send("/missing"), ClientResponseError);
 }
 
-TEST_CASE("Client 401 clears the auth store unless disabled", "[client]") {
+TEST_CASE("PocketBase 401 clears the auth store unless disabled", "[client]") {
     auto mock = make_mock();
-    Client client("test_base_url", nullptr, "en-US", mock);
+    PocketBase client("test_base_url", nullptr, "en-US", mock);
     client.auth_store().save("token123", json{{"id", "u1"}});
 
     mock->on("GET", "test_base_url/secret", 401, R"({"message":"unauthorized"})");

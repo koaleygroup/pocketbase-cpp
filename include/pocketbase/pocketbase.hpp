@@ -25,5 +25,5 @@
 #include <pocketbase/models.hpp>
 #include <pocketbase/version.hpp>
 
-namespace pocketbase {
-}  // namespace pocketbase
+namespace pb {
+}  // namespace pb

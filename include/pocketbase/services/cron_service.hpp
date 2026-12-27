@@ -5,9 +5,9 @@
 
 #include <pocketbase/json.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-class Client;
+class PocketBase;
 
 struct CronJob {
     std::string id;
@@ -16,7 +16,7 @@ struct CronJob {
 
 class CronService {
 public:
-    explicit CronService(Client& client);
+    explicit CronService(PocketBase& client);
 
     std::vector<CronJob> get_full_list(json options = json::object());
     std::vector<CronJob> getFullList(json options = json::object()) {
@@ -26,7 +26,7 @@ public:
     bool run(const std::string& job_id, json options = json::object());
 
 private:
-    Client* client_;
+    PocketBase* client_;
 };
 
-}  // namespace pocketbase
+}  // namespace pb

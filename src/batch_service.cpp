@@ -3,7 +3,7 @@
 #include <pocketbase/client.hpp>
 #include <pocketbase/form.hpp>
 
-namespace pocketbase {
+namespace pb {
 namespace {
 
 bool is_file_value(const json& value) {
@@ -152,7 +152,7 @@ void SubBatchService::prepare_request(BatchRequest& request, json options) {
     }
 }
 
-BatchService::BatchService(Client& client) : client_(&client) {}
+BatchService::BatchService(PocketBase& client) : client_(&client) {}
 
 SubBatchService& BatchService::collection(const std::string& collection_id_or_name) {
     auto it = subs_.find(collection_id_or_name);
@@ -202,4 +202,4 @@ json BatchService::send(json options) {
     return client_->send("/api/batch", std::move(options));
 }
 
-}  // namespace pocketbase
+}  // namespace pb

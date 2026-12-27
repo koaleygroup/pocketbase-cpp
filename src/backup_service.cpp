@@ -3,9 +3,9 @@
 #include <pocketbase/client.hpp>
 #include <pocketbase/form.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-BackupService::BackupService(Client& client) : client_(&client) {}
+BackupService::BackupService(PocketBase& client) : client_(&client) {}
 
 std::vector<BackupFileInfo> BackupService::get_full_list(json options) {
     if (!options.is_object()) {
@@ -72,4 +72,4 @@ std::string BackupService::get_download_url(const std::string& token, const std:
                               "?token=" + encode_uri_component(token));
 }
 
-}  // namespace pocketbase
+}  // namespace pb

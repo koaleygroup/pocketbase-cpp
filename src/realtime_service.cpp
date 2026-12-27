@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <chrono>
 
-namespace pocketbase {
+namespace pb {
 namespace {
 
 constexpr int kMaxConnectTimeoutMs = 15000;
@@ -15,7 +15,7 @@ const int kReconnectIntervals[] = {200, 300, 500, 1000, 1200, 1500, 2000};
 
 }  // namespace
 
-RealtimeService::RealtimeService(Client& client) : client_(&client) {}
+RealtimeService::RealtimeService(PocketBase& client) : client_(&client) {}
 
 RealtimeService::~RealtimeService() {
     disconnect();
@@ -396,4 +396,4 @@ void RealtimeService::disconnect(bool from_reconnect) {
     cv_.notify_all();
 }
 
-}  // namespace pocketbase
+}  // namespace pb

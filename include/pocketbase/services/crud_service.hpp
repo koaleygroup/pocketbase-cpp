@@ -6,13 +6,13 @@
 #include <pocketbase/json.hpp>
 #include <pocketbase/models.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-class Client;
+class PocketBase;
 
 class CrudService {
 public:
-    explicit CrudService(Client& client);
+    explicit CrudService(PocketBase& client);
     virtual ~CrudService() = default;
 
     virtual std::string base_crud_path() const = 0;
@@ -47,13 +47,13 @@ public:
     }
 
 protected:
-    Client& client() { return *client_; }
-    const Client& client() const { return *client_; }
+    PocketBase& client() { return *client_; }
+    const PocketBase& client() const { return *client_; }
 
 private:
     json merge_list_options(json options, int page, int per_page) const;
 
-    Client* client_;
+    PocketBase* client_;
 };
 
-}  // namespace pocketbase
+}  // namespace pb

@@ -17,7 +17,7 @@
 
 #include <httplib.h>
 
-namespace pocketbase {
+namespace pb {
 namespace {
 
 ListResult<RecordModel> to_record_list(const ListResult<json>& list) {
@@ -129,7 +129,7 @@ ParsedOrigin split_origin(const std::string& url) {
 
 }  // namespace
 
-RecordService::RecordService(Client& client, std::string collection_id_or_name)
+RecordService::RecordService(PocketBase& client, std::string collection_id_or_name)
     : CrudService(client), collection_id_or_name_(std::move(collection_id_or_name)) {}
 
 std::string RecordService::base_collection_path() const {
@@ -440,7 +440,7 @@ bool RecordService::unlinkExternalAuth(const std::string& record_id,
     return client().collection("_externalAuths").delete_one(item.id(), std::move(options));
 }
 
-std::unique_ptr<Client> RecordService::impersonate(const std::string& record_id,
+std::unique_ptr<PocketBase> RecordService::impersonate(const std::string& record_id,
                                                    int duration,
                                                    json options) {
     if (!options.is_object()) {
@@ -452,7 +452,7 @@ std::unique_ptr<Client> RecordService::impersonate(const std::string& record_id,
     options["body"] = body;
     const auto data = client().send(base_collection_path() + "/impersonate/" + encode_uri_component(record_id),
                                     std::move(options));
-    auto impersonated = std::make_unique<Client>(client().base_url(), std::make_shared<BaseAuthStore>(),
+    auto impersonated = std::make_unique<PocketBase>(client().base_url(), std::make_shared<BaseAuthStore>(),
                                                 client().lang(), client().shared_transport(),
                                                 client().shared_sse_transport());
     impersonated->auth_store().save(data.value("token", std::string{}),
@@ -699,4 +699,4 @@ void RecordService::sync_auth_record_after_delete(const std::string& id) {
     }
 }
 
-}  // namespace pocketbase
+}  // namespace pb

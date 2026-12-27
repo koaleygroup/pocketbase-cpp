@@ -27,17 +27,15 @@ See [docs/install.md](docs/install.md) and [docs/cmake.md](docs/cmake.md).
 ```cpp
 #include <pocketbase/pocketbase.hpp>
 
-pocketbase::Client pb("http://127.0.0.1:8090");
+pb::PocketBase app("http://127.0.0.1:8090");
 
-auto auth = pb.collection("users").authWithPassword("test@example.com", "123456");
+auto auth = app.collection("users").authWithPassword("test@example.com", "123456");
 
-auto page = pb.collection("posts").getList(1, 30, {
-    {"filter", pb.filter("status = {:ok}", {{"ok", true}})},
+auto page = app.collection("posts").getList(1, 30, {
+    {"filter", app.filter("status = {:ok}", {{"ok", true}})},
     {"sort", "-created"},
 });
 ```
-
-`pocketbase::PocketBase` is an alias of `pocketbase::Client`.
 
 ## API overview
 
@@ -59,20 +57,20 @@ Guides:
 The default store is in-memory `BaseAuthStore`. Use `FileAuthStore` to persist the token and auth record:
 
 ```cpp
-auto store = std::make_shared<pocketbase::FileAuthStore>("pb_auth.json");
-pocketbase::Client pb("http://127.0.0.1:8090", store);
+auto store = std::make_shared<pb::FileAuthStore>("pb_auth.json");
+pb::PocketBase app("http://127.0.0.1:8090", store);
 ```
 
 Authorization is sent as the raw token, matching current PocketBase SDKs. A `401` response clears the store unless `autoClearAuthStore(false)` is set.
 
 ## Error handling
 
-Failed requests throw `pocketbase::ClientResponseError`:
+Failed requests throw `pb::ClientResponseError`:
 
 ```cpp
 try {
-    pb.collection("posts").getOne("missing");
-} catch (const pocketbase::ClientResponseError& err) {
+    app.collection("posts").getOne("missing");
+} catch (const pb::ClientResponseError& err) {
     std::cerr << err.status() << " " << err.what() << "\n";
 }
 ```

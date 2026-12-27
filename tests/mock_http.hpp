@@ -8,7 +8,7 @@
 
 #include <pocketbase/http.hpp>
 
-namespace pocketbase::test {
+namespace pb::test {
 
 struct MockReply {
     std::string method;
@@ -66,4 +66,4 @@ inline std::shared_ptr<MockHttpTransport> make_mock() {
     return std::make_shared<MockHttpTransport>();
 }
 
-}  // namespace pocketbase::test
+}  // namespace pb::test

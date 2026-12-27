@@ -3,9 +3,9 @@
 #include <pocketbase/client.hpp>
 #include <pocketbase/form.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-FileService::FileService(Client& client) : client_(&client) {}
+FileService::FileService(PocketBase& client) : client_(&client) {}
 
 std::string FileService::get_url(const json& record,
                                  const std::string& filename,
@@ -43,4 +43,4 @@ std::string FileService::get_token(json options) {
     return data.value("token", std::string{});
 }
 
-}  // namespace pocketbase
+}  // namespace pb

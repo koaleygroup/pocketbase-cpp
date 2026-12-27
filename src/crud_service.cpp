@@ -4,9 +4,9 @@
 #include <pocketbase/error.hpp>
 #include <pocketbase/form.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-CrudService::CrudService(Client& client) : client_(&client) {}
+CrudService::CrudService(PocketBase& client) : client_(&client) {}
 
 json CrudService::merge_list_options(json options, int page, int per_page) const {
     if (!options.is_object()) {
@@ -114,4 +114,4 @@ bool CrudService::delete_one(const std::string& id, json options) {
     return true;
 }
 
-}  // namespace pocketbase
+}  // namespace pb

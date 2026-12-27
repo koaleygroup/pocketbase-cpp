@@ -7,11 +7,11 @@
 #include <pocketbase/models.hpp>
 #include <pocketbase/services/crud_service.hpp>
 
-namespace pocketbase {
+namespace pb {
 
 class CollectionService : public CrudService {
 public:
-    explicit CollectionService(Client& client);
+    explicit CollectionService(PocketBase& client);
 
     std::string base_crud_path() const override;
 
@@ -55,4 +55,4 @@ public:
     }
 };
 
-}  // namespace pocketbase
+}  // namespace pb

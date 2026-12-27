@@ -14,7 +14,7 @@
 #include <pocketbase/json.hpp>
 #include <pocketbase/sse.hpp>
 
-namespace pocketbase {
+namespace pb {
 
 class BackupService;
 class BatchService;
@@ -28,18 +28,18 @@ class RecordService;
 class SettingsService;
 class SQLService;
 
-class Client {
+class PocketBase {
 public:
-    explicit Client(std::string base_url = "/",
-                    std::shared_ptr<BaseAuthStore> auth_store = nullptr,
-                    std::string lang = "en-US",
-                    std::shared_ptr<HttpTransport> transport = nullptr,
-                    std::shared_ptr<SseTransport> sse_transport = nullptr);
-    ~Client();
-    Client(const Client&) = delete;
-    Client& operator=(const Client&) = delete;
-    Client(Client&&) = delete;
-    Client& operator=(Client&&) = delete;
+    explicit PocketBase(std::string base_url = "/",
+                        std::shared_ptr<BaseAuthStore> auth_store = nullptr,
+                        std::string lang = "en-US",
+                        std::shared_ptr<HttpTransport> transport = nullptr,
+                        std::shared_ptr<SseTransport> sse_transport = nullptr);
+    ~PocketBase();
+    PocketBase(const PocketBase&) = delete;
+    PocketBase& operator=(const PocketBase&) = delete;
+    PocketBase(PocketBase&&) = delete;
+    PocketBase& operator=(PocketBase&&) = delete;
 
     const std::string& base_url() const { return base_url_; }
     const std::string& baseURL() const { return base_url_; }
@@ -62,21 +62,21 @@ public:
 
     json send(const std::string& path, json options = json::object());
 
-    Client& auto_cancellation(bool enable);
-    Client& autoCancellation(bool enable) { return auto_cancellation(enable); }
-    Client& cancel_request(const std::string& request_key);
-    Client& cancelRequest(const std::string& request_key) { return cancel_request(request_key); }
-    Client& cancel_all_requests();
-    Client& cancelAllRequests() { return cancel_all_requests(); }
+    PocketBase& auto_cancellation(bool enable);
+    PocketBase& autoCancellation(bool enable) { return auto_cancellation(enable); }
+    PocketBase& cancel_request(const std::string& request_key);
+    PocketBase& cancelRequest(const std::string& request_key) { return cancel_request(request_key); }
+    PocketBase& cancel_all_requests();
+    PocketBase& cancelAllRequests() { return cancel_all_requests(); }
 
-    Client& auto_clear_auth_store(bool enable);
-    Client& autoClearAuthStore(bool enable) { return auto_clear_auth_store(enable); }
+    PocketBase& auto_clear_auth_store(bool enable);
+    PocketBase& autoClearAuthStore(bool enable) { return auto_clear_auth_store(enable); }
 
     std::function<json(std::string& url, json& options)> before_send;
     std::function<json(const HttpResponse& response, json data, const json& options)> after_send;
 
     std::string filter(std::string_view expr, const json& params = json::object()) const {
-        return pocketbase::filter(expr, params);
+        return pb::filter(expr, params);
     }
 
     RecordService& collection(const std::string& id_or_name);
@@ -128,6 +128,4 @@ private:
     std::unordered_map<std::string, std::string> pending_requests_;
 };
 
-using PocketBase = Client;
-
-}  // namespace pocketbase
+}  // namespace pb

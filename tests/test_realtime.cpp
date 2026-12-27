@@ -9,21 +9,21 @@
 #include "mock_http.hpp"
 #include "mock_sse.hpp"
 
-using pocketbase::Client;
-using pocketbase::json;
-using pocketbase::test::FakeSseTransport;
-using pocketbase::test::make_mock;
+using pb::PocketBase;
+using pb::json;
+using pb::test::FakeSseTransport;
+using pb::test::make_mock;
 
 TEST_CASE("RealtimeService subscribe, dispatch, and unsubscribe", "[realtime]") {
     auto mock = make_mock();
     auto sse = std::make_shared<FakeSseTransport>();
-    Client client("test_base_url", nullptr, "en-US", mock, sse);
+    PocketBase client("test_base_url", nullptr, "en-US", mock, sse);
 
     mock->on("POST", "/api/realtime", 204, "");
 
     std::string action;
     std::string record_id;
-    auto unsub = client.collection("posts").subscribe("*", [&](const pocketbase::RecordSubscription& event) {
+    auto unsub = client.collection("posts").subscribe("*", [&](const pb::RecordSubscription& event) {
         action = event.action;
         record_id = event.record.id();
     });
@@ -34,7 +34,7 @@ TEST_CASE("RealtimeService subscribe, dispatch, and unsubscribe", "[realtime]") 
     REQUIRE(mock->last().method == "POST");
     REQUIRE(mock->last().body.find("posts/*") != std::string::npos);
 
-    sse->emit(pocketbase::SseMessage{
+    sse->emit(pb::SseMessage{
         "",
         "posts/*",
         R"({"action":"create","record":{"id":"rec1","collectionName":"posts"}})",
@@ -50,7 +50,7 @@ TEST_CASE("RealtimeService subscribe, dispatch, and unsubscribe", "[realtime]") 
 TEST_CASE("RealtimeService rejects empty topic", "[realtime]") {
     auto mock = make_mock();
     auto sse = std::make_shared<FakeSseTransport>();
-    Client client("test_base_url", nullptr, "en-US", mock, sse);
+    PocketBase client("test_base_url", nullptr, "en-US", mock, sse);
     REQUIRE_THROWS(client.realtime().subscribe("", [](const json&) {}));
 }
 
@@ -60,7 +60,7 @@ TEST_CASE("optional live PocketBase smoke test", "[smoke]") {
         SKIP("Set POCKETBASE_URL to run the live PocketBase 0.43 smoke test");
     }
 
-    Client client(base);
+    PocketBase client(base);
     const auto health = client.health().check();
     REQUIRE(health.value("code", 0) == 200);
 }

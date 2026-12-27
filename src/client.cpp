@@ -16,7 +16,7 @@
 
 #include <cctype>
 
-namespace pocketbase {
+namespace pb {
 namespace {
 
 std::string header_value(const json& headers, const std::string& name) {
@@ -52,7 +52,7 @@ json parse_response_body(const std::string& body) {
 
 }  // namespace
 
-Client::Client(std::string base_url,
+PocketBase::PocketBase(std::string base_url,
                std::shared_ptr<BaseAuthStore> auth_store,
                std::string lang,
                std::shared_ptr<HttpTransport> transport,
@@ -72,9 +72,9 @@ Client::Client(std::string base_url,
       sql_(std::make_unique<SQLService>(*this)),
       realtime_(std::make_unique<RealtimeService>(*this)) {}
 
-Client::~Client() = default;
+PocketBase::~PocketBase() = default;
 
-std::string Client::build_url(const std::string& path) const {
+std::string PocketBase::build_url(const std::string& path) const {
     std::string url = base_url_;
     if (!path.empty()) {
         if (!url.empty() && url.back() != '/') {
@@ -85,12 +85,12 @@ std::string Client::build_url(const std::string& path) const {
     return url;
 }
 
-Client& Client::auto_cancellation(bool enable) {
+PocketBase& PocketBase::auto_cancellation(bool enable) {
     enable_auto_cancellation_ = enable;
     return *this;
 }
 
-Client& Client::cancel_request(const std::string& request_key) {
+PocketBase& PocketBase::cancel_request(const std::string& request_key) {
     {
         std::lock_guard<std::mutex> lock(cancel_mutex_);
         pending_requests_.erase(request_key);
@@ -99,7 +99,7 @@ Client& Client::cancel_request(const std::string& request_key) {
     return *this;
 }
 
-Client& Client::cancel_all_requests() {
+PocketBase& PocketBase::cancel_all_requests() {
     {
         std::lock_guard<std::mutex> lock(cancel_mutex_);
         pending_requests_.clear();
@@ -108,12 +108,12 @@ Client& Client::cancel_all_requests() {
     return *this;
 }
 
-Client& Client::auto_clear_auth_store(bool enable) {
+PocketBase& PocketBase::auto_clear_auth_store(bool enable) {
     enable_auto_clear_auth_store_ = enable;
     return *this;
 }
 
-json Client::send(const std::string& path, json options) {
+json PocketBase::send(const std::string& path, json options) {
     options = normalize_send_options(std::move(options));
     std::string url = build_url(path);
 
@@ -219,34 +219,34 @@ json Client::send(const std::string& path, json options) {
     return data;
 }
 
-FileService& Client::files() { return *files_; }
-const FileService& Client::files() const { return *files_; }
-CollectionService& Client::collections() { return *collections_; }
-const CollectionService& Client::collections() const { return *collections_; }
-LogService& Client::logs() { return *logs_; }
-const LogService& Client::logs() const { return *logs_; }
-HealthService& Client::health() { return *health_; }
-const HealthService& Client::health() const { return *health_; }
-SettingsService& Client::settings() { return *settings_; }
-const SettingsService& Client::settings() const { return *settings_; }
-BackupService& Client::backups() { return *backups_; }
-const BackupService& Client::backups() const { return *backups_; }
-CronService& Client::crons() { return *crons_; }
-const CronService& Client::crons() const { return *crons_; }
-SQLService& Client::sql() { return *sql_; }
-const SQLService& Client::sql() const { return *sql_; }
-RealtimeService& Client::realtime() { return *realtime_; }
-const RealtimeService& Client::realtime() const { return *realtime_; }
+FileService& PocketBase::files() { return *files_; }
+const FileService& PocketBase::files() const { return *files_; }
+CollectionService& PocketBase::collections() { return *collections_; }
+const CollectionService& PocketBase::collections() const { return *collections_; }
+LogService& PocketBase::logs() { return *logs_; }
+const LogService& PocketBase::logs() const { return *logs_; }
+HealthService& PocketBase::health() { return *health_; }
+const HealthService& PocketBase::health() const { return *health_; }
+SettingsService& PocketBase::settings() { return *settings_; }
+const SettingsService& PocketBase::settings() const { return *settings_; }
+BackupService& PocketBase::backups() { return *backups_; }
+const BackupService& PocketBase::backups() const { return *backups_; }
+CronService& PocketBase::crons() { return *crons_; }
+const CronService& PocketBase::crons() const { return *crons_; }
+SQLService& PocketBase::sql() { return *sql_; }
+const SQLService& PocketBase::sql() const { return *sql_; }
+RealtimeService& PocketBase::realtime() { return *realtime_; }
+const RealtimeService& PocketBase::realtime() const { return *realtime_; }
 
-std::unique_ptr<BatchService> Client::create_batch() {
+std::unique_ptr<BatchService> PocketBase::create_batch() {
     return std::make_unique<BatchService>(*this);
 }
 
-std::unique_ptr<BatchService> Client::createBatch() {
+std::unique_ptr<BatchService> PocketBase::createBatch() {
     return create_batch();
 }
 
-RecordService& Client::collection(const std::string& id_or_name) {
+RecordService& PocketBase::collection(const std::string& id_or_name) {
     auto it = record_services_.find(id_or_name);
     if (it == record_services_.end()) {
         it = record_services_
@@ -256,4 +256,4 @@ RecordService& Client::collection(const std::string& id_or_name) {
     return *it->second;
 }
 
-}  // namespace pocketbase
+}  // namespace pb

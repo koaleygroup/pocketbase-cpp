@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <sstream>
 
-namespace pocketbase {
+namespace pb {
 namespace {
 
 bool is_reserved_option_key(std::string_view key) {
@@ -215,4 +215,4 @@ PreparedBody prepare_body(const json& body, const json& files) {
     return prepared;
 }
 
-}  // namespace pocketbase
+}  // namespace pb

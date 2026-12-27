@@ -2,9 +2,9 @@
 
 #include <pocketbase/client.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-SettingsService::SettingsService(Client& client) : client_(&client) {}
+SettingsService::SettingsService(PocketBase& client) : client_(&client) {}
 
 json SettingsService::get_all(json options) {
     if (!options.is_object()) {
@@ -72,4 +72,4 @@ json SettingsService::generate_apple_client_secret(const std::string& client_id,
     return client_->send("/api/settings/apple/generate-client-secret", std::move(options));
 }
 
-}  // namespace pocketbase
+}  // namespace pb

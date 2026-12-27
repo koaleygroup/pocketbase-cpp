@@ -1,6 +1,6 @@
 #include <pocketbase/error.hpp>
 
-namespace pocketbase {
+namespace pb {
 namespace {
 
 std::string extract_message(const json& response, const json& data, const std::string& fallback) {
@@ -66,4 +66,4 @@ json ClientResponseError::to_json() const {
     };
 }
 
-}  // namespace pocketbase
+}  // namespace pb

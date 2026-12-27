@@ -2,9 +2,9 @@
 
 #include <pocketbase/client.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-HealthService::HealthService(Client& client) : client_(&client) {}
+HealthService::HealthService(PocketBase& client) : client_(&client) {}
 
 json HealthService::check(json options) {
     if (!options.is_object()) {
@@ -14,4 +14,4 @@ json HealthService::check(json options) {
     return client_->send("/api/health", std::move(options));
 }
 
-}  // namespace pocketbase
+}  // namespace pb

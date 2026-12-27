@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace pocketbase {
+namespace pb {
 namespace {
 
 std::string base64_url_decode(std::string_view input) {
@@ -119,4 +119,4 @@ bool is_token_valid(std::string_view token, int threshold_seconds) {
     return !is_token_expired(token, threshold_seconds);
 }
 
-}  // namespace pocketbase
+}  // namespace pb

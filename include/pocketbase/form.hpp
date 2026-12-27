@@ -7,7 +7,7 @@
 
 #include <pocketbase/json.hpp>
 
-namespace pocketbase {
+namespace pb {
 
 struct FileAttachment {
     std::string field;
@@ -29,4 +29,4 @@ std::string serialize_query_params(const json& params);
 json normalize_send_options(json options);
 PreparedBody prepare_body(const json& body, const json& files = json());
 
-}  // namespace pocketbase
+}  // namespace pb

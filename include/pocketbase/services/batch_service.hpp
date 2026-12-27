@@ -8,9 +8,9 @@
 #include <pocketbase/form.hpp>
 #include <pocketbase/json.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-class Client;
+class PocketBase;
 
 struct BatchRequest {
     std::string method;
@@ -41,15 +41,15 @@ private:
 
 class BatchService {
 public:
-    explicit BatchService(Client& client);
+    explicit BatchService(PocketBase& client);
 
     SubBatchService& collection(const std::string& collection_id_or_name);
     json send(json options = json::object());
 
 private:
-    Client* client_;
+    PocketBase* client_;
     std::vector<BatchRequest> requests_;
     std::unordered_map<std::string, std::unique_ptr<SubBatchService>> subs_;
 };
 
-}  // namespace pocketbase
+}  // namespace pb

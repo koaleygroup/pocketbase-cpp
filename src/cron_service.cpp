@@ -3,9 +3,9 @@
 #include <pocketbase/client.hpp>
 #include <pocketbase/form.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-CronService::CronService(Client& client) : client_(&client) {}
+CronService::CronService(PocketBase& client) : client_(&client) {}
 
 std::vector<CronJob> CronService::get_full_list(json options) {
     if (!options.is_object()) {
@@ -32,4 +32,4 @@ bool CronService::run(const std::string& job_id, json options) {
     return true;
 }
 
-}  // namespace pocketbase
+}  // namespace pb

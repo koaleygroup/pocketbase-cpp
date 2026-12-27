@@ -4,13 +4,13 @@
 
 #include <pocketbase/json.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-class Client;
+class PocketBase;
 
 class FileService {
 public:
-    explicit FileService(Client& client);
+    explicit FileService(PocketBase& client);
 
     std::string get_url(const json& record,
                         const std::string& filename,
@@ -25,7 +25,7 @@ public:
     std::string getToken(json options = json::object()) { return get_token(std::move(options)); }
 
 private:
-    Client* client_;
+    PocketBase* client_;
 };
 
-}  // namespace pocketbase
+}  // namespace pb

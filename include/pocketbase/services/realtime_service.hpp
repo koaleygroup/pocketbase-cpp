@@ -12,15 +12,15 @@
 #include <pocketbase/json.hpp>
 #include <pocketbase/sse.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-class Client;
+class PocketBase;
 
 using RealtimeCallback = std::function<void(const json& data)>;
 
 class RealtimeService {
 public:
-    explicit RealtimeService(Client& client);
+    explicit RealtimeService(PocketBase& client);
     ~RealtimeService();
 
     RealtimeService(const RealtimeService&) = delete;
@@ -60,7 +60,7 @@ private:
     bool has_listeners() const;
     bool has_unsent_subscriptions() const;
 
-    Client* client_;
+    PocketBase* client_;
     std::string client_id_;
     std::unordered_map<std::string, std::vector<Listener>> subscriptions_;
     std::vector<std::string> last_sent_subscriptions_;
@@ -74,4 +74,4 @@ private:
     std::thread reconnect_thread_;
 };
 
-}  // namespace pocketbase
+}  // namespace pb

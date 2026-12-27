@@ -4,7 +4,7 @@
 #include <memory>
 #include <string>
 
-namespace pocketbase {
+namespace pb {
 
 struct SseMessage {
     std::string id;
@@ -39,4 +39,4 @@ private:
 
 std::shared_ptr<SseTransport> default_sse_transport();
 
-}  // namespace pocketbase
+}  // namespace pb

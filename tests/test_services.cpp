@@ -4,15 +4,15 @@
 
 #include "mock_http.hpp"
 
-using pocketbase::Client;
-using pocketbase::ClientResponseError;
-using pocketbase::json;
-using pocketbase::test::make_mock;
-using pocketbase::test::MockReply;
+using pb::PocketBase;
+using pb::ClientResponseError;
+using pb::json;
+using pb::test::make_mock;
+using pb::test::MockReply;
 
 namespace {
 
-bool header_eq(const pocketbase::HttpRequest& request, const std::string& key, const std::string& value) {
+bool header_eq(const pb::HttpRequest& request, const std::string& key, const std::string& value) {
     const auto it = request.headers.find(key);
     return it != request.headers.end() && it->second == value;
 }
@@ -23,7 +23,7 @@ json opts() { return json{{"q1", 123}, {"headers", {{"x-test", "456"}}}}; }
 
 TEST_CASE("FileService URL and token helpers", "[files]") {
     auto mock = make_mock();
-    Client client("test_base_url", nullptr, "en-US", mock);
+    PocketBase client("test_base_url", nullptr, "en-US", mock);
 
     REQUIRE(client.files().getURL(json{{"id", ""}, {"collectionId", "123"}}, "demo.png").empty());
     REQUIRE(client.files().getURL(json{{"id", "456"}, {"collectionId", "123"}}, "").empty());
@@ -38,7 +38,7 @@ TEST_CASE("FileService URL and token helpers", "[files]") {
     REQUIRE(url.find("arr=2") != std::string::npos);
 
     mock->on(MockReply{"POST", "/api/files/token", 200, R"({"token":"789"})",
-                       [](const pocketbase::HttpRequest& req) {
+                       [](const pb::HttpRequest& req) {
                            return req.url.find("q1=123") != std::string::npos && header_eq(req, "x-test", "456");
                        }});
     REQUIRE(client.files().getToken(opts()) == "789");
@@ -46,11 +46,11 @@ TEST_CASE("FileService URL and token helpers", "[files]") {
 
 TEST_CASE("CollectionService extra endpoints", "[collections]") {
     auto mock = make_mock();
-    Client client("test_base_url", nullptr, "en-US", mock);
+    PocketBase client("test_base_url", nullptr, "en-US", mock);
     auto& collections = client.collections();
 
     mock->on(MockReply{"PUT", "/api/collections/import", 204, "",
-                       [](const pocketbase::HttpRequest& req) {
+                       [](const pb::HttpRequest& req) {
                            return req.body.find("deleteMissing") != std::string::npos &&
                                   header_eq(req, "x-test", "123");
                        }});
@@ -58,7 +58,7 @@ TEST_CASE("CollectionService extra endpoints", "[collections]") {
                                            json{{"q1", 456}, {"headers", {{"x-test", "123"}}}}));
 
     mock->on(MockReply{"DELETE", "/api/collections/test%3D/truncate", 204, "",
-                       [](const pocketbase::HttpRequest& req) { return header_eq(req, "x-test", "123"); }});
+                       [](const pb::HttpRequest& req) { return header_eq(req, "x-test", "123"); }});
     REQUIRE(collections.truncate("test=", json{{"q1", 456}, {"headers", {{"x-test", "123"}}}}));
 
     mock->on("GET", "/api/collections/meta/scaffolds", 200, R"({"base":{"name":"base"}})");
@@ -68,7 +68,7 @@ TEST_CASE("CollectionService extra endpoints", "[collections]") {
     REQUIRE(collections.get_all_oauth2_providers(json{{"q1", 456}})[0]["name"] == "test_name");
 
     mock->on(MockReply{"POST", "/api/collections/meta/dry-run-view", 200, R"([{"id":1}])",
-                       [](const pocketbase::HttpRequest& req) {
+                       [](const pb::HttpRequest& req) {
                            return req.body.find("test_query") != std::string::npos;
                        }});
     REQUIRE(collections.dry_run_view_query("test_query", json{{"q1", 456}})[0]["id"] == 1);
@@ -76,11 +76,11 @@ TEST_CASE("CollectionService extra endpoints", "[collections]") {
 
 TEST_CASE("LogService and HealthService requests", "[logs]") {
     auto mock = make_mock();
-    Client client("test_base_url", nullptr, "en-US", mock);
+    PocketBase client("test_base_url", nullptr, "en-US", mock);
 
     mock->on(MockReply{"GET", "/api/logs", 200,
                        R"({"page":2,"perPage":1,"totalItems":3,"totalPages":3,"items":[{"id":"test123"}]})",
-                       [](const pocketbase::HttpRequest& req) {
+                       [](const pb::HttpRequest& req) {
                            return req.url.find("page=2") != std::string::npos && header_eq(req, "x-test", "456");
                        }});
     const auto list = client.logs().get_list(2, 1, json{{"q1", "abc"}, {"headers", {{"x-test", "456"}}}});
@@ -109,13 +109,13 @@ TEST_CASE("LogService and HealthService requests", "[logs]") {
 
 TEST_CASE("Settings, backup, cron, and SQL services", "[admin]") {
     auto mock = make_mock();
-    Client client("test_base_url", nullptr, "en-US", mock);
+    PocketBase client("test_base_url", nullptr, "en-US", mock);
 
     mock->on("GET", "/api/settings", 200, R"({"test":"abc"})");
     REQUIRE(client.settings().get_all(opts())["test"] == "abc");
 
     mock->on(MockReply{"PATCH", "/api/settings", 200, R"({"test":"abc"})",
-                       [](const pocketbase::HttpRequest& req) { return req.body.find("\"b1\":123") != std::string::npos; }});
+                       [](const pb::HttpRequest& req) { return req.body.find("\"b1\":123") != std::string::npos; }});
     REQUIRE(client.settings().update(json{{"b1", 123}}, json{{"headers", {{"x-test", "456"}}}})["test"] == "abc");
 
     mock->on("POST", "/api/settings/test/s3", 204, "");
@@ -145,13 +145,13 @@ TEST_CASE("Settings, backup, cron, and SQL services", "[admin]") {
 
     mock->on(MockReply{"POST", "/api/sql", 200,
                        R"({"execTime":1,"affectedRows":2,"columns":[{"name":"col1"}],"rows":[["a"],[null]]})",
-                       [](const pocketbase::HttpRequest& req) { return req.body.find("test_query") != std::string::npos; }});
+                       [](const pb::HttpRequest& req) { return req.body.find("test_query") != std::string::npos; }});
     REQUIRE(client.sql().run("test_query", opts())["affectedRows"] == 2);
 }
 
 TEST_CASE("BatchService sends multipart payload", "[batch]") {
     auto mock = make_mock();
-    Client client("test_base_url", nullptr, "en-US", mock);
+    PocketBase client("test_base_url", nullptr, "en-US", mock);
     auto batch = client.createBatch();
     batch->collection("@test1").create(json{{"create_test", 1}}, json{{"fields", "1abc"}});
     batch->collection("@test1").upsert(json{{"upsert_test", 2}}, json{{"fields", "2abc"}});
@@ -159,7 +159,7 @@ TEST_CASE("BatchService sends multipart payload", "[batch]") {
     batch->collection("@test2").delete_one("@delete", json{{"fields", "4abc"}});
 
     mock->on(MockReply{"POST", "/api/batch", 200, R"([{"status":200}])",
-                       [](const pocketbase::HttpRequest& req) {
+                       [](const pb::HttpRequest& req) {
                            if (!req.multipart || !header_eq(req, "x-test", "123")) {
                                return false;
                            }

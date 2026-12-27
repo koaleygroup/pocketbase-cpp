@@ -8,7 +8,7 @@
 
 #include <pocketbase/form.hpp>
 
-namespace pocketbase {
+namespace pb {
 
 struct HttpRequest {
     std::string method = "GET";
@@ -55,4 +55,4 @@ private:
 
 std::shared_ptr<HttpTransport> default_http_transport();
 
-}  // namespace pocketbase
+}  // namespace pb

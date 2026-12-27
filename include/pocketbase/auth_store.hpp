@@ -8,7 +8,7 @@
 #include <pocketbase/cookie.hpp>
 #include <pocketbase/json.hpp>
 
-namespace pocketbase {
+namespace pb {
 
 using AuthRecord = json;
 using OnStoreChangeFunc = std::function<void(const std::string& token, const AuthRecord& record)>;
@@ -77,4 +77,4 @@ private:
     std::string path_;
 };
 
-}  // namespace pocketbase
+}  // namespace pb

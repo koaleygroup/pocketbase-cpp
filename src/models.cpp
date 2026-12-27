@@ -1,6 +1,6 @@
 #include <pocketbase/models.hpp>
 
-namespace pocketbase {
+namespace pb {
 
 BaseModel::BaseModel(json data) { load(std::move(data)); }
 
@@ -81,4 +81,4 @@ LogModel::LogModel(json data) : BaseModel(std::move(data)) {}
 int LogModel::level() const { return data_.value("level", 0); }
 std::string LogModel::message() const { return data_.value("message", std::string{}); }
 
-}  // namespace pocketbase
+}  // namespace pb

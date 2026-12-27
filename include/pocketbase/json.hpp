@@ -2,8 +2,8 @@
 
 #include <nlohmann/json.hpp>
 
-namespace pocketbase {
+namespace pb {
 
 using json = nlohmann::json;
 
-}  // namespace pocketbase
+}  // namespace pb

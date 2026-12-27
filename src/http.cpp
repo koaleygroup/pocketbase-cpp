@@ -9,7 +9,7 @@
 
 #include <httplib.h>
 
-namespace pocketbase {
+namespace pb {
 namespace {
 
 struct ParsedUrl {
@@ -187,4 +187,4 @@ std::shared_ptr<HttpTransport> default_http_transport() {
     return std::make_shared<HttplibTransport>();
 }
 
-}  // namespace pocketbase
+}  // namespace pb

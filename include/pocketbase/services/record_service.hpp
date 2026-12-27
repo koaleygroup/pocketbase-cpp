@@ -9,13 +9,13 @@
 #include <pocketbase/models.hpp>
 #include <pocketbase/services/crud_service.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-class Client;
+class PocketBase;
 
 class RecordService : public CrudService {
 public:
-    RecordService(Client& client, std::string collection_id_or_name);
+    RecordService(PocketBase& client, std::string collection_id_or_name);
 
     const std::string& collection_id_or_name() const { return collection_id_or_name_; }
     std::string base_collection_path() const;
@@ -88,7 +88,7 @@ public:
     bool unlinkExternalAuth(const std::string& record_id,
                             const std::string& provider,
                             json options = json::object());
-    std::unique_ptr<Client> impersonate(const std::string& record_id,
+    std::unique_ptr<PocketBase> impersonate(const std::string& record_id,
                                         int duration,
                                         json options = json::object());
 
@@ -110,4 +110,4 @@ private:
     std::string collection_id_or_name_;
 };
 
-}  // namespace pocketbase
+}  // namespace pb

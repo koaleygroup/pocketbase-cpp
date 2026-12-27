@@ -6,7 +6,7 @@
 
 #include <pocketbase/json.hpp>
 
-namespace pocketbase {
+namespace pb {
 
 class BaseModel {
 public:
@@ -133,4 +133,4 @@ struct RecordSubscription {
     RecordModel record;
 };
 
-}  // namespace pocketbase
+}  // namespace pb

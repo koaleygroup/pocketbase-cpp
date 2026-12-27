@@ -10,7 +10,7 @@
 #include <pocketbase/cookie.hpp>
 #include <pocketbase/jwt.hpp>
 
-namespace pocketbase {
+namespace pb {
 
 const std::string& BaseAuthStore::token() const {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -215,4 +215,4 @@ void BaseAuthStore::trigger_change() {
     }
 }
 
-}  // namespace pocketbase
+}  // namespace pb

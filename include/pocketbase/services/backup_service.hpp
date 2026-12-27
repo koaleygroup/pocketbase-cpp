@@ -6,9 +6,9 @@
 
 #include <pocketbase/json.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-class Client;
+class PocketBase;
 
 struct BackupFileInfo {
     std::string key;
@@ -18,7 +18,7 @@ struct BackupFileInfo {
 
 class BackupService {
 public:
-    explicit BackupService(Client& client);
+    explicit BackupService(PocketBase& client);
 
     std::vector<BackupFileInfo> get_full_list(json options = json::object());
     std::vector<BackupFileInfo> getFullList(json options = json::object()) {
@@ -39,7 +39,7 @@ public:
     }
 
 private:
-    Client* client_;
+    PocketBase* client_;
 };
 
-}  // namespace pocketbase
+}  // namespace pb

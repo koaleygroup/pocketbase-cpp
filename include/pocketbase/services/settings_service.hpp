@@ -4,13 +4,13 @@
 
 #include <pocketbase/json.hpp>
 
-namespace pocketbase {
+namespace pb {
 
-class Client;
+class PocketBase;
 
 class SettingsService {
 public:
-    explicit SettingsService(Client& client);
+    explicit SettingsService(PocketBase& client);
 
     json get_all(json options = json::object());
     json getAll(json options = json::object()) { return get_all(std::move(options)); }
@@ -49,7 +49,7 @@ public:
     }
 
 private:
-    Client* client_;
+    PocketBase* client_;
 };
 
-}  // namespace pocketbase
+}  // namespace pb

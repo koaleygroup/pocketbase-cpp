@@ -6,7 +6,7 @@
 
 #include <pocketbase/json.hpp>
 
-namespace pocketbase {
+namespace pb {
 
 class ClientResponseError : public std::runtime_error {
 public:
@@ -36,4 +36,4 @@ private:
     std::exception_ptr original_error_;
 };
 
-}  // namespace pocketbase
+}  // namespace pb
