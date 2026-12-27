@@ -16,6 +16,7 @@
 namespace pocketbase {
 
 class BackupService;
+class BatchService;
 class CollectionService;
 class CronService;
 class FileService;
@@ -91,6 +92,9 @@ public:
     const CronService& crons() const;
     SQLService& sql();
     const SQLService& sql() const;
+
+    std::unique_ptr<BatchService> create_batch();
+    std::unique_ptr<BatchService> createBatch();
 
     std::chrono::milliseconds timeout{120000};
 

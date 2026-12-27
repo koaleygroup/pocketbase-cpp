@@ -192,6 +192,9 @@ PreparedBody prepare_body(const json& body, const json& files) {
     }
 
     collect_files_from_body(prepared, body_fields);
+    if (!prepared.multipart && body_fields.contains("@jsonPayload")) {
+        prepared.multipart = true;
+    }
     if (prepared.multipart) {
         for (auto it = body_fields.begin(); it != body_fields.end(); ++it) {
             const auto& value = it.value();

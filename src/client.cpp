@@ -3,6 +3,7 @@
 #include <pocketbase/error.hpp>
 #include <pocketbase/form.hpp>
 #include <pocketbase/services/backup_service.hpp>
+#include <pocketbase/services/batch_service.hpp>
 #include <pocketbase/services/collection_service.hpp>
 #include <pocketbase/services/cron_service.hpp>
 #include <pocketbase/services/file_service.hpp>
@@ -230,6 +231,14 @@ CronService& Client::crons() { return *crons_; }
 const CronService& Client::crons() const { return *crons_; }
 SQLService& Client::sql() { return *sql_; }
 const SQLService& Client::sql() const { return *sql_; }
+
+std::unique_ptr<BatchService> Client::create_batch() {
+    return std::make_unique<BatchService>(*this);
+}
+
+std::unique_ptr<BatchService> Client::createBatch() {
+    return create_batch();
+}
 
 RecordService& Client::collection(const std::string& id_or_name) {
     auto it = record_services_.find(id_or_name);

@@ -4,6 +4,7 @@
 #include <pocketbase/client.hpp>
 #include <pocketbase/services/crud_service.hpp>
 #include <pocketbase/services/backup_service.hpp>
+#include <pocketbase/services/batch_service.hpp>
 #include <pocketbase/services/collection_service.hpp>
 #include <pocketbase/services/cron_service.hpp>
 #include <pocketbase/services/file_service.hpp>
