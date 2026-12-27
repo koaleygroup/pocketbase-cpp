@@ -2,12 +2,15 @@
 
 #include <pocketbase/error.hpp>
 #include <pocketbase/form.hpp>
+#include <pocketbase/services/backup_service.hpp>
 #include <pocketbase/services/collection_service.hpp>
+#include <pocketbase/services/cron_service.hpp>
 #include <pocketbase/services/file_service.hpp>
 #include <pocketbase/services/health_service.hpp>
 #include <pocketbase/services/log_service.hpp>
 #include <pocketbase/services/record_service.hpp>
 #include <pocketbase/services/settings_service.hpp>
+#include <pocketbase/services/sql_service.hpp>
 
 #include <cctype>
 
@@ -59,7 +62,10 @@ Client::Client(std::string base_url,
       collections_(std::make_unique<CollectionService>(*this)),
       logs_(std::make_unique<LogService>(*this)),
       health_(std::make_unique<HealthService>(*this)),
-      settings_(std::make_unique<SettingsService>(*this)) {}
+      settings_(std::make_unique<SettingsService>(*this)),
+      backups_(std::make_unique<BackupService>(*this)),
+      crons_(std::make_unique<CronService>(*this)),
+      sql_(std::make_unique<SQLService>(*this)) {}
 
 Client::~Client() = default;
 
@@ -218,6 +224,12 @@ HealthService& Client::health() { return *health_; }
 const HealthService& Client::health() const { return *health_; }
 SettingsService& Client::settings() { return *settings_; }
 const SettingsService& Client::settings() const { return *settings_; }
+BackupService& Client::backups() { return *backups_; }
+const BackupService& Client::backups() const { return *backups_; }
+CronService& Client::crons() { return *crons_; }
+const CronService& Client::crons() const { return *crons_; }
+SQLService& Client::sql() { return *sql_; }
+const SQLService& Client::sql() const { return *sql_; }
 
 RecordService& Client::collection(const std::string& id_or_name) {
     auto it = record_services_.find(id_or_name);

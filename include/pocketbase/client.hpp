@@ -15,12 +15,15 @@
 
 namespace pocketbase {
 
+class BackupService;
 class CollectionService;
+class CronService;
 class FileService;
 class HealthService;
 class LogService;
 class RecordService;
 class SettingsService;
+class SQLService;
 
 class Client {
 public:
@@ -82,6 +85,12 @@ public:
     const HealthService& health() const;
     SettingsService& settings();
     const SettingsService& settings() const;
+    BackupService& backups();
+    const BackupService& backups() const;
+    CronService& crons();
+    const CronService& crons() const;
+    SQLService& sql();
+    const SQLService& sql() const;
 
     std::chrono::milliseconds timeout{120000};
 
@@ -96,6 +105,9 @@ private:
     std::unique_ptr<LogService> logs_;
     std::unique_ptr<HealthService> health_;
     std::unique_ptr<SettingsService> settings_;
+    std::unique_ptr<BackupService> backups_;
+    std::unique_ptr<CronService> crons_;
+    std::unique_ptr<SQLService> sql_;
     bool enable_auto_cancellation_ = true;
     bool enable_auto_clear_auth_store_ = true;
     std::mutex cancel_mutex_;
