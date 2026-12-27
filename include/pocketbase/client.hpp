@@ -60,6 +60,7 @@ public:
     }
 
     RecordService& collection(const std::string& id_or_name);
+    RecordService& admins() { return collection("_superusers"); }
 
     std::chrono::milliseconds timeout{120000};
 
