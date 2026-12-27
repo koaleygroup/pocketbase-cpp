@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -69,6 +70,19 @@ public:
     bool confirmEmailChange(const std::string& token,
                             const std::string& password,
                             json options = json::object());
+
+    json listAuthMethods(json options = json::object());
+    OTPResponse requestOTP(const std::string& email, json options = json::object());
+    RecordAuthResponse authWithOTP(const std::string& otp_id,
+                                   const std::string& password,
+                                   json options = json::object());
+    json listExternalAuths(const std::string& record_id, json options = json::object());
+    bool unlinkExternalAuth(const std::string& record_id,
+                            const std::string& provider,
+                            json options = json::object());
+    std::unique_ptr<Client> impersonate(const std::string& record_id,
+                                        int duration,
+                                        json options = json::object());
 
 private:
     void sync_auth_record_after_update(const RecordModel& record);

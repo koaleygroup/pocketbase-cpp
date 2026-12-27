@@ -236,6 +236,85 @@ bool RecordService::confirmEmailChange(const std::string& token,
     return true;
 }
 
+json RecordService::listAuthMethods(json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "GET";
+    if (!options.contains("fields")) {
+        options["fields"] = "mfa,otp,password,oauth2";
+    }
+    return client().send(base_collection_path() + "/auth-methods", std::move(options));
+}
+
+OTPResponse RecordService::requestOTP(const std::string& email, json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "POST";
+    json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
+    body["email"] = email;
+    options["body"] = body;
+    const auto data = client().send(base_collection_path() + "/request-otp", std::move(options));
+    return OTPResponse{data.value("otpId", std::string{})};
+}
+
+RecordAuthResponse RecordService::authWithOTP(const std::string& otp_id,
+                                              const std::string& password,
+                                              json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "POST";
+    json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
+    body["otpId"] = otp_id;
+    body["password"] = password;
+    options["body"] = body;
+    return auth_response(client().send(base_collection_path() + "/auth-with-otp", std::move(options)));
+}
+
+json RecordService::listExternalAuths(const std::string& record_id, json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "GET";
+    return client().send("/api/collections/" + encode_uri_component(collection_id_or_name_) +
+                             "/records/" + encode_uri_component(record_id) + "/external-auths",
+                         std::move(options));
+}
+
+bool RecordService::unlinkExternalAuth(const std::string& record_id,
+                                       const std::string& provider,
+                                       json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "DELETE";
+    client().send("/api/collections/" + encode_uri_component(collection_id_or_name_) + "/records/" +
+                      encode_uri_component(record_id) + "/external-auths/" + encode_uri_component(provider),
+                  std::move(options));
+    return true;
+}
+
+std::unique_ptr<Client> RecordService::impersonate(const std::string& record_id,
+                                                   int duration,
+                                                   json options) {
+    if (!options.is_object()) {
+        options = json::object();
+    }
+    options["method"] = "POST";
+    json body = options.contains("body") && options["body"].is_object() ? options["body"] : json::object();
+    body["duration"] = duration;
+    options["body"] = body;
+    const auto data = client().send(base_crud_path() + "/" + encode_uri_component(record_id) + "/impersonate",
+                                    std::move(options));
+    auto impersonated = std::make_unique<Client>(client().base_url(), std::make_shared<BaseAuthStore>(),
+                                                client().lang());
+    impersonated->auth_store().save(data.value("token", std::string{}),
+                                    data.contains("record") ? data["record"] : json(nullptr));
+    return impersonated;
+}
+
 void RecordService::sync_auth_record_after_delete(const std::string& id) {
     auto& store = client().auth_store();
     const auto current = store.record();
