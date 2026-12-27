@@ -10,6 +10,7 @@
 #include <pocketbase/http.hpp>
 #include <pocketbase/jwt.hpp>
 #include <pocketbase/json.hpp>
+#include <pocketbase/models.hpp>
 #include <pocketbase/version.hpp>
 
 namespace pocketbase {

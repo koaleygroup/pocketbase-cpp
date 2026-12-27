@@ -10,4 +10,5 @@ target_sources(pocketbase
         cookie.cpp
         client.cpp
         record_service.cpp
+        models.cpp
 )
