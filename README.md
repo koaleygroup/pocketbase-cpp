@@ -83,7 +83,9 @@ cmake --build build
 ctest --test-dir build
 ```
 
-Set `POCKETBASE_URL` to run the optional live smoke test against a local PocketBase 0.43.3 server.
+Set `POCKETBASE_URL` to run the optional live health check against a PocketBase 0.43.3 server. Also set `POCKETBASE_SUPERUSER_EMAIL` and `POCKETBASE_SUPERUSER_PASSWORD` to run the live integration tests. These tests create and remove collections and temporarily change settings, so use a disposable server.
+
+[CI](.github/workflows/ci.yml) downloads PocketBase 0.43.3, generates a superuser for each run, and runs the full suite against it.
 
 Examples live in [`examples/`](examples/):
 

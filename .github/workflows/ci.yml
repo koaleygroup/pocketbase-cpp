@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      POCKETBASE_VERSION: 0.43.3
+      POCKETBASE_SHA256: 9e34bd66faa6fbb972d17964f980a47947c1f1e8175edaecc9ad02845f07f607
+      POCKETBASE_URL: http://127.0.0.1:8090
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Download PocketBase
+        run: |
+          dir="$RUNNER_TEMP/pocketbase"
+          mkdir -p "$dir"
+          archive="pocketbase_${POCKETBASE_VERSION}_linux_amd64.zip"
+          curl -fsSL --retry 3 -o "$dir/$archive" \
+            "https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v${POCKETBASE_VERSION}/${archive}"
+          echo "${POCKETBASE_SHA256}  $dir/$archive" | sha256sum -c -
+          unzip -q "$dir/$archive" pocketbase -d "$dir"
+          "$dir/pocketbase" --version
+
+      - name: Start PocketBase
+        run: |
+          dir="$RUNNER_TEMP/pocketbase"
+          email="ci-$(openssl rand -hex 8)@example.com"
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          {
+            echo "POCKETBASE_SUPERUSER_EMAIL=$email"
+            echo "POCKETBASE_SUPERUSER_PASSWORD=$password"
+          } >> "$GITHUB_ENV"
+          "$dir/pocketbase" superuser upsert "$email" "$password" --dir "$dir/pb_data"
+          nohup "$dir/pocketbase" serve --http 127.0.0.1:8090 --dir "$dir/pb_data" \
+            > "$dir/server.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -fsS "$POCKETBASE_URL/api/health" > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "PocketBase did not become healthy" >&2
+          exit 1
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --timeout 120
+
+      - name: Show PocketBase logs
+        if: failure()
+        run: cat "$RUNNER_TEMP/pocketbase/server.log" || true

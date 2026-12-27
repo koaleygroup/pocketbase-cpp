@@ -1,6 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include <cstdlib>
 #include <memory>
 #include <string>
 
@@ -52,15 +51,4 @@ TEST_CASE("RealtimeService rejects empty topic", "[realtime]") {
     auto sse = std::make_shared<FakeSseTransport>();
     PocketBase client("test_base_url", nullptr, "en-US", mock, sse);
     REQUIRE_THROWS(client.realtime().subscribe("", [](const json&) {}));
-}
-
-TEST_CASE("optional live PocketBase smoke test", "[smoke]") {
-    const char* base = std::getenv("POCKETBASE_URL");
-    if (base == nullptr || std::string(base).empty()) {
-        SKIP("Set POCKETBASE_URL to run the live PocketBase 0.43 smoke test");
-    }
-
-    PocketBase client(base);
-    const auto health = client.health().check();
-    REQUIRE(health.value("code", 0) == 200);
 }
