@@ -1,10 +1,16 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <chrono>
 #include <filesystem>
+#include <functional>
 #include <string>
+#include <vector>
+
+#include <httplib.h>
 
 #include <pocketbase/pocketbase.hpp>
 
+#include "../src/query_encoding.hpp"
 #include "mock_http.hpp"
 
 using pb::BaseAuthStore;
@@ -206,4 +212,46 @@ TEST_CASE("Auth store cookie helpers round-trip", "[store]") {
     loaded.loadFromCookie(cookie);
     REQUIRE(loaded.token() == kFutureToken);
     REQUIRE(loaded.record()["id"] == "cookie-user");
+}
+
+TEST_CASE("Encoded queries keep semicolons without changing redirect encoding", "[http]") {
+    // Use cpp-httplib's actual request writer and redirect logic without a socket.
+    class RedirectClient final : public httplib::ClientImpl {
+    public:
+        RedirectClient() : ClientImpl("example.invalid", 80) {}
+        std::vector<std::string> requests;
+
+    private:
+        bool ensure_socket_connection(Socket&, httplib::Error&) override { return true; }
+
+        bool process_socket(const Socket&, std::chrono::steady_clock::time_point,
+                            std::function<bool(httplib::Stream&)> process) override {
+            const std::string response = requests.empty()
+                ? "HTTP/1.1 302 Found\r\nLocation: /next+page\r\nContent-Length: 0\r\n\r\n"
+                : "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+            httplib::detail::BufferStream stream;
+            stream.write(response.data(), response.size());
+            const auto index = requests.size();
+            requests.emplace_back();
+            const auto ok = process(stream);
+            const auto request = stream.get_buffer().substr(response.size());
+            requests[index] = request.substr(0, request.find("\r\n"));
+            return ok;
+        }
+    };
+
+    RedirectClient client;
+    const std::string path = "/records?filter=user%3Bname%2Btag%40example.org";
+    pb::detail::configureQueryEncoding(client, path);
+    client.set_follow_location(true);
+    const auto response = client.Get(path);
+    REQUIRE(response);
+    REQUIRE(response->status == 200);
+    REQUIRE(client.requests.size() == 2);
+    REQUIRE(client.requests[0] == "GET " + path + " HTTP/1.1");
+    REQUIRE(client.requests[1] == "GET /next%2Bpage HTTP/1.1");
+
+    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/raw path?filter=%3B"));
+    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/path?filter=%3B&value=raw\nline"));
+    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/path?filter=%3B&bad=%G0"));
 }
