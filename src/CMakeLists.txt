@@ -1,0 +1,4 @@
+target_sources(pocketbase
+    PRIVATE
+        pocketbase.cpp
+)
