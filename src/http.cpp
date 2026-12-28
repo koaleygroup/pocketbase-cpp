@@ -9,6 +9,8 @@
 
 #include <httplib.h>
 
+#include "query_encoding.hpp"
+
 namespace pb {
 namespace {
 
@@ -84,6 +86,7 @@ HttpResponse HttplibTransport::send(const HttpRequest& request) {
 
     const auto parsed = parseURL(request.url);
     httplib::Client client(parsed.scheme_host_port);
+    detail::configureQueryEncoding(client, parsed.path_query);
     client.set_follow_location(true);
     client.set_connection_timeout(request.timeout);
     client.set_read_timeout(request.timeout);

@@ -127,8 +127,9 @@ TEST_CASE("Live collection and record CRUD", "[live]") {
 
     auto& records = client.collection(name);
     const auto first = records.create(json{{"title", "alpha \"quoted\""}, {"score", 1}});
-    const auto second = records.create(json{{"title", "beta"}, {"score", 2}});
-    records.create(json{{"title", "gamma"}, {"score", 3}});
+    const std::string secondTitle = "beta; user+tag@example.org";
+    const auto second = records.create(json{{"title", secondTitle}, {"score", 2}});
+    const auto third = records.create(json{{"title", "John Doe"}, {"score", 3}});
     REQUIRE_FALSE(first.id().empty());
     REQUIRE(first.collectionName() == name);
 
@@ -144,6 +145,16 @@ TEST_CASE("Live collection and record CRUD", "[live]") {
 
     const auto filter = client.filter("title = {:title}", json{{"title", "alpha \"quoted\""}});
     REQUIRE(records.getFirstListItem(filter).id() == first.id());
+
+    const auto byName = records.getList(1, 3, json{{"filter", "(title='John Doe')"}});
+    REQUIRE(byName.items.size() == 1);
+    REQUIRE(byName.items.front().id() == third.id());
+
+    // Go's query parser discards a parameter containing a raw semicolon.
+    const auto byTitle = client.filter("title = {:title}", json{{"title", secondTitle}});
+    const auto matches = records.getList(1, 3, json{{"filter", byTitle}});
+    REQUIRE(matches.items.size() == 1);
+    REQUIRE(matches.items.front().id() == second.id());
 
     const auto updated = records.update(second.id(), json{{"score", 20}});
     REQUIRE(updated.get<int>("score") == 20);
