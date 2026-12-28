@@ -1,9 +1,19 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+
+#ifndef _WIN32
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#endif
 
 #include <chrono>
+#include <cstring>
 #include <filesystem>
 #include <functional>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <httplib.h>
@@ -17,11 +27,13 @@ using pb::BaseAuthStore;
 using pb::PocketBase;
 using pb::ClientResponseError;
 using pb::FileAuthStore;
+using pb::encodeURIComponent;
 using pb::filter;
 using pb::getTokenPayload;
 using pb::isTokenExpired;
 using pb::isTokenValid;
 using pb::json;
+using pb::serializeQueryParams;
 using pb::test::makeMock;
 
 namespace {
@@ -32,6 +44,44 @@ const char* kExpiredToken =
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0ZXN0IjoxMjMsImV4cCI6MTYyNDc4ODAwMH0.WOzXh8TQh6fBXJJlOvHktBuv7D8eSyrYx4_IBj2Deyo";
 const char* kFutureToken =
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0ZXN0IjoxMjMsImV4cCI6MTkwODc4NDgwMH0.vVbRVx-Bs7pusxfU8TTTOEtNcUEYSzmJUboC68PB5iE";
+
+class CaptureClient final : public httplib::ClientImpl {
+public:
+    explicit CaptureClient(bool redirect = false) : ClientImpl("example.invalid", 80), redirect_(redirect) {}
+    std::vector<std::string> requests;
+
+private:
+    bool redirect_;
+
+    bool ensure_socket_connection(Socket&, httplib::Error&) override { return true; }
+
+    bool process_socket(const Socket&, std::chrono::steady_clock::time_point,
+                        std::function<bool(httplib::Stream&)> process) override {
+        const std::string response = redirect_ && requests.empty()
+            ? "HTTP/1.1 302 Found\r\nLocation: /next+page\r\nContent-Length: 0\r\n\r\n"
+            : "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+        httplib::detail::BufferStream stream;
+        stream.write(response.data(), response.size());
+        const auto index = requests.size();
+        requests.emplace_back();
+        const auto ok = process(stream);
+        const auto request = stream.get_buffer().substr(response.size());
+        requests[index] = request.substr(0, request.find("\r\n"));
+        return ok;
+    }
+};
+
+std::string captureRequestLine(const std::string& path, bool apply_preserve) {
+    CaptureClient client;
+    if (apply_preserve) {
+        pb::detail::configureQueryEncoding(client, path);
+    }
+    const auto response = client.Get(path);
+    REQUIRE(response);
+    REQUIRE(response->status == 200);
+    REQUIRE(client.requests.size() == 1);
+    return client.requests.front();
+}
 
 }  // namespace
 
@@ -214,34 +264,76 @@ TEST_CASE("Auth store cookie helpers round-trip", "[store]") {
     REQUIRE(loaded.record()["id"] == "cookie-user");
 }
 
-TEST_CASE("Encoded queries keep semicolons without changing redirect encoding", "[http]") {
-    // Use cpp-httplib's actual request writer and redirect logic without a socket.
-    class RedirectClient final : public httplib::ClientImpl {
-    public:
-        RedirectClient() : ClientImpl("example.invalid", 80) {}
-        std::vector<std::string> requests;
+TEST_CASE("encodeURIComponent escapes reserved query characters", "[http]") {
+    REQUIRE(encodeURIComponent("beta; user+tag@example.org") == "beta%3B%20user%2Btag%40example.org");
+    REQUIRE(encodeURIComponent("a&b=c") == "a%26b%3Dc");
+    REQUIRE(encodeURIComponent("100% done") == "100%25%20done");
+    REQUIRE(encodeURIComponent("(title='John Doe')") == "%28title%3D%27John%20Doe%27%29");
+    REQUIRE(encodeURIComponent("a/b?c#d") == "a%2Fb%3Fc%23d");
+    REQUIRE(serializeQueryParams(json{{"filter", "title = \"beta; user+tag@example.org\""}}) ==
+            "filter=title%20%3D%20%22beta%3B%20user%2Btag%40example.org%22");
+}
 
-    private:
-        bool ensure_socket_connection(Socket&, httplib::Error&) override { return true; }
+TEST_CASE("Fully encoded request targets are preserved", "[http]") {
+    REQUIRE(pb::detail::preserveEncodedQuery("/api/health"));
+    REQUIRE(pb::detail::preserveEncodedQuery("/api/collections/posts/records?page=1&perPage=3"));
+    REQUIRE(pb::detail::preserveEncodedQuery("/records?filter=user%3Bname%2Btag%40example.org"));
+    REQUIRE(pb::detail::preserveEncodedQuery("/records?filter=user%3bname%2btag%40example.org"));
+    REQUIRE(pb::detail::preserveEncodedQuery("/records?filter=title%20%3D%20%22John%20Doe%22"));
+    REQUIRE(pb::detail::preserveEncodedQuery("/records?filter=a%26b%3Dc%25"));
+    REQUIRE(pb::detail::preserveEncodedQuery("/records?filter=%28title%3D%27John%20Doe%27%29"));
+    REQUIRE(pb::detail::preserveEncodedQuery("/files/report%2Ffinal.pdf?token=abc%2Bdef"));
 
-        bool process_socket(const Socket&, std::chrono::steady_clock::time_point,
-                            std::function<bool(httplib::Stream&)> process) override {
-            const std::string response = requests.empty()
-                ? "HTTP/1.1 302 Found\r\nLocation: /next+page\r\nContent-Length: 0\r\n\r\n"
-                : "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
-            httplib::detail::BufferStream stream;
-            stream.write(response.data(), response.size());
-            const auto index = requests.size();
-            requests.emplace_back();
-            const auto ok = process(stream);
-            const auto request = stream.get_buffer().substr(response.size());
-            requests[index] = request.substr(0, request.find("\r\n"));
-            return ok;
-        }
-    };
+    REQUIRE_FALSE(pb::detail::preserveEncodedQuery(""));
+    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/raw path?filter=%3B"));
+    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/path?filter=beta;tag"));
+    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/path?filter=user+tag"));
+    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/path?filter=user@example.org"));
+    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/path?filter=%3B&value=raw\nline"));
+    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/path?filter=%3B&bad=%G0"));
+    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/path?filter=%3"));
+    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/path?filter=%"));
+    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/path?filter=100% done"));
+}
 
-    RedirectClient client;
-    const std::string path = "/records?filter=user%3Bname%2Btag%40example.org";
+TEST_CASE("cpp-httplib rewrites encoded query characters by default", "[http]") {
+    REQUIRE(captureRequestLine("/records?filter=user%3Bname", false) == "GET /records?filter=user;name HTTP/1.1");
+    REQUIRE(captureRequestLine("/records?filter=user%3bname", false) == "GET /records?filter=user;name HTTP/1.1");
+    REQUIRE(captureRequestLine("/records?filter=John%20Doe", false) == "GET /records?filter=John+Doe HTTP/1.1");
+    REQUIRE(captureRequestLine("/records?filter=user%40example.org", false) ==
+            "GET /records?filter=user@example.org HTTP/1.1");
+    REQUIRE(captureRequestLine("/records?filter=%28title%3D%27John%20Doe%27%29", false) ==
+            "GET /records?filter=(title%3D'John+Doe') HTTP/1.1");
+}
+
+TEST_CASE("Encoded queries keep reserved characters on the wire", "[http]") {
+    const auto path = GENERATE(
+        std::string("/records?filter=user%3Bname%2Btag%40example.org"),
+        std::string("/records?filter=user%3bname%2btag%40example.org"),
+        std::string("/records?filter=title%20%3D%20%22John%20Doe%22"),
+        std::string("/records?filter=a%26b%3Dc"),
+        std::string("/records?filter=100%25%20done"),
+        std::string("/records?filter=%28title%3D%27John%20Doe%27%29"),
+        std::string("/records?filter=beta%3B%20user%2Btag%40example.org"),
+        std::string("/api/collections/posts/records?page=1&perPage=3"),
+        std::string("/api/health"));
+
+    CAPTURE(path);
+    REQUIRE(captureRequestLine(path, true) == "GET " + path + " HTTP/1.1");
+}
+
+TEST_CASE("Unencoded request targets still use cpp-httplib path encoding", "[http]") {
+    REQUIRE(captureRequestLine("/raw path?filter=ok", true) == "GET /raw%20path?filter=ok HTTP/1.1");
+    REQUIRE(captureRequestLine("/records?filter=John Doe", true) == "GET /records?filter=John+Doe HTTP/1.1");
+}
+
+TEST_CASE("Encoded queries keep escapes without changing redirect encoding", "[http]") {
+    CaptureClient client(true);
+    const auto path = GENERATE(
+        std::string("/records?filter=user%3Bname%2Btag%40example.org"),
+        std::string("/records?filter=John%20Doe%26friends"),
+        std::string("/records?filter=user%3bname"));
+    CAPTURE(path);
     pb::detail::configureQueryEncoding(client, path);
     client.set_follow_location(true);
     const auto response = client.Get(path);
@@ -250,8 +342,64 @@ TEST_CASE("Encoded queries keep semicolons without changing redirect encoding", 
     REQUIRE(client.requests.size() == 2);
     REQUIRE(client.requests[0] == "GET " + path + " HTTP/1.1");
     REQUIRE(client.requests[1] == "GET /next%2Bpage HTTP/1.1");
+}
 
-    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/raw path?filter=%3B"));
-    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/path?filter=%3B&value=raw\nline"));
-    REQUIRE_FALSE(pb::detail::preserveEncodedQuery("/path?filter=%3B&bad=%G0"));
+TEST_CASE("HttplibTransport preserves encoded query strings", "[http]") {
+#ifdef _WIN32
+    SKIP("The local request-line capture uses POSIX sockets");
+#else
+    const int server = ::socket(AF_INET, SOCK_STREAM, 0);
+    REQUIRE(server >= 0);
+    int yes = 1;
+    REQUIRE(setsockopt(server, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes)) == 0);
+
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_port = 0;
+    REQUIRE(bind(server, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0);
+    REQUIRE(listen(server, 1) == 0);
+    socklen_t len = sizeof(addr);
+    REQUIRE(getsockname(server, reinterpret_cast<sockaddr*>(&addr), &len) == 0);
+    const int port = ntohs(addr.sin_port);
+
+    std::string request_line;
+    std::thread worker([&] {
+        const int client = accept(server, nullptr, nullptr);
+        if (client < 0) {
+            return;
+        }
+        char buf[4096];
+        const auto n = recv(client, buf, sizeof(buf) - 1, 0);
+        if (n > 0) {
+            buf[n] = 0;
+            request_line.assign(buf, static_cast<std::size_t>(n));
+            const auto end = request_line.find("\r\n");
+            if (end != std::string::npos) {
+                request_line.resize(end);
+            }
+        }
+        const char* response =
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}";
+        send(client, response, std::strlen(response), 0);
+        close(client);
+        close(server);
+    });
+
+    const auto query = serializeQueryParams(json{{"filter", "title = \"beta; user+tag@example.org\""}, {"page", 1}});
+    pb::HttplibTransport transport;
+    pb::HttpRequest request;
+    request.method = "GET";
+    request.url = "http://127.0.0.1:" + std::to_string(port) + "/api/collections/posts/records?" + query;
+    const auto response = transport.send(request);
+    worker.join();
+
+    REQUIRE(response.status == 200);
+    REQUIRE(request_line == "GET /api/collections/posts/records?" + query + " HTTP/1.1");
+    REQUIRE(request_line.find("%3B") != std::string::npos);
+    REQUIRE(request_line.find("%20") != std::string::npos);
+    REQUIRE(request_line.find("%2B") != std::string::npos);
+    REQUIRE(request_line.find("%40") != std::string::npos);
+    REQUIRE(request_line.find(';') == std::string::npos);
+#endif
 }
