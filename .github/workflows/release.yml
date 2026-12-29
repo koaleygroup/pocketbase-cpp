@@ -17,9 +17,16 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   build:
-    name: Build Linux Release
+    name: Build Linux Release (${{ matrix.arch }})
     needs: test
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
 
     steps:
@@ -32,11 +39,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake g++ libssl-dev
 
+      # Compression libraries found here would become required for package users.
       - name: Configure
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
             -DPOCKETBASE_BUILD_EXAMPLES=OFF \
-            -DPOCKETBASE_BUILD_TESTS=OFF
+            -DPOCKETBASE_BUILD_TESTS=OFF \
+            -DHTTPLIB_USE_ZLIB_IF_AVAILABLE=OFF \
+            -DHTTPLIB_USE_BROTLI_IF_AVAILABLE=OFF \
+            -DHTTPLIB_USE_ZSTD_IF_AVAILABLE=OFF
 
       - name: Check tag matches project version
         run: |
@@ -49,7 +60,7 @@ jobs:
 
       - name: Build and package
         run: |
-          name="pocketbase-cpp-${GITHUB_REF_NAME}-linux-x64"
+          name="pocketbase-cpp-${GITHUB_REF_NAME}-linux-${{ matrix.arch }}"
           cmake --build build --parallel
           cmake --install build --prefix "$name"
           test -n "$(find "$name" -type f -print -quit)"
@@ -58,7 +69,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: release-linux-x64
+          name: release-linux-${{ matrix.arch }}
           path: pocketbase-cpp-*.tar.gz*
           if-no-files-found: error
 
@@ -72,7 +83,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: release-linux-x64
+          pattern: release-linux-*
+          merge-multiple: true
           path: dist
 
       - uses: softprops/action-gh-release@v3

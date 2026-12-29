@@ -14,6 +14,11 @@ if(NOT nlohmann_json_FOUND)
         GIT_SHALLOW TRUE
     )
     FetchContent_MakeAvailable(nlohmann_json)
+    # Its headers are installed with the SDK, but its own install rules omit the license.
+    include(GNUInstallDirs)
+    install(FILES ${nlohmann_json_SOURCE_DIR}/LICENSE.MIT
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/nlohmann_json
+    )
 endif()
 
 find_package(httplib QUIET)
