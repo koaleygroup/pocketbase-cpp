@@ -1,0 +1,85 @@
+name: Build and Draft Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build Linux Release
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ libssl-dev
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DPOCKETBASE_BUILD_EXAMPLES=OFF \
+            -DPOCKETBASE_BUILD_TESTS=OFF
+
+      - name: Check tag matches project version
+        run: |
+          version=$(sed -n 's/^CMAKE_PROJECT_VERSION:[^=]*=//p' build/CMakeCache.txt)
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "${tag%%-*}" != "$version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match CMake version '$version'"
+            exit 1
+          fi
+
+      - name: Build and package
+        run: |
+          name="pocketbase-cpp-${GITHUB_REF_NAME}-linux-x64"
+          cmake --build build --parallel
+          cmake --install build --prefix "$name"
+          test -n "$(find "$name" -type f -print -quit)"
+          tar -czf "$name.tar.gz" "$name"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-linux-x64
+          path: pocketbase-cpp-*.tar.gz*
+          if-no-files-found: error
+
+  release:
+    name: Create Draft Release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-linux-x64
+          path: dist
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: PocketBase C++ SDK ${{ github.ref_name }}
+          draft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: dist/*
