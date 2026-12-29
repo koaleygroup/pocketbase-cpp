@@ -17,6 +17,8 @@
 
 #include <httplib.h>
 
+#include "query_encoding.hpp"
+
 namespace pb {
 namespace {
 
@@ -518,6 +520,7 @@ RecordAuthResponse RecordService::authWithOAuth2(const std::string& provider_nam
     std::string error;
 
     httplib::Client sse(parsed.origin);
+    detail::configureQueryEncoding(sse, parsed.path);
     sse.set_follow_location(true);
     sse.set_connection_timeout(std::chrono::seconds(15));
     sse.set_read_timeout(std::chrono::seconds(300));

@@ -7,6 +7,8 @@
 
 #include <httplib.h>
 
+#include "query_encoding.hpp"
+
 namespace pb {
 namespace {
 
@@ -61,6 +63,7 @@ void HttplibSseTransport::start(const std::string& url,
 
     const auto parsed = parseURL(url);
     auto client = std::make_unique<httplib::Client>(parsed.origin);
+    detail::configureQueryEncoding(*client, parsed.path);
     client->set_follow_location(true);
     client->set_connection_timeout(std::chrono::seconds(15));
     client->set_read_timeout(std::chrono::hours(24));

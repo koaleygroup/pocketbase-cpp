@@ -156,6 +156,16 @@ TEST_CASE("Live collection and record CRUD", "[live]") {
     REQUIRE(matches.items.size() == 1);
     REQUIRE(matches.items.front().id() == second.id());
 
+    const auto reserved = records.create(json{{"title", "a&b 100%"}, {"score", 4}});
+    const auto byReserved = client.filter("title = {:title}", json{{"title", "a&b 100%"}});
+    const auto reservedMatches = records.getList(1, 4, json{{"filter", byReserved}});
+    REQUIRE(reservedMatches.items.size() == 1);
+    REQUIRE(reservedMatches.items.front().id() == reserved.id());
+
+    const auto byPlus = records.getList(1, 4, json{{"filter", "title ~ 'user+tag@example.org'"}});
+    REQUIRE(byPlus.items.size() == 1);
+    REQUIRE(byPlus.items.front().id() == second.id());
+
     const auto updated = records.update(second.id(), json{{"score", 20}});
     REQUIRE(updated.get<int>("score") == 20);
 
