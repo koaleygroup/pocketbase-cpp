@@ -322,6 +322,17 @@ TEST_CASE("Encoded queries keep reserved characters on the wire", "[http]") {
     REQUIRE(captureRequestLine(path, true) == "GET " + path + " HTTP/1.1");
 }
 
+TEST_CASE("SDK version matches the CMake project version", "[version]") {
+    const std::string expected = TEST_PROJECT_VERSION;
+    REQUIRE(std::string(POCKETBASE_CPP_SDK_VERSION) == expected);
+    REQUIRE(std::string(pb::version) == expected);
+
+    const std::string components = std::to_string(pb::version_major) + "." +
+                                   std::to_string(pb::version_minor) + "." +
+                                   std::to_string(pb::version_patch);
+    REQUIRE(components == expected);
+}
+
 TEST_CASE("Unencoded request targets still use cpp-httplib path encoding", "[http]") {
     REQUIRE(captureRequestLine("/raw path?filter=ok", true) == "GET /raw%20path?filter=ok HTTP/1.1");
     REQUIRE(captureRequestLine("/records?filter=John Doe", true) == "GET /records?filter=John+Doe HTTP/1.1");

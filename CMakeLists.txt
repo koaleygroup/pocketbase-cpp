@@ -24,9 +24,17 @@ add_library(pocketbase::pocketbase ALIAS pocketbase)
 
 target_compile_features(pocketbase PUBLIC cxx_std_20)
 
+set(POCKETBASE_GENERATED_INCLUDE_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated/include)
+configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/version.hpp.in
+    ${POCKETBASE_GENERATED_INCLUDE_DIR}/pocketbase/version.hpp
+    @ONLY
+)
+
 target_include_directories(pocketbase
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<BUILD_INTERFACE:${POCKETBASE_GENERATED_INCLUDE_DIR}>
         $<INSTALL_INTERFACE:include>
 )
 
@@ -58,8 +66,12 @@ install(TARGETS pocketbase
     INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
 
-install(DIRECTORY include/pocketbase
+install(DIRECTORY include/pocketbase ${POCKETBASE_GENERATED_INCLUDE_DIR}/pocketbase
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+
+install(FILES LICENSE
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/pocketbase-cpp
 )
 
 install(EXPORT pocketbaseTargets

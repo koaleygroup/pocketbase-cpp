@@ -8,6 +8,11 @@ add_executable(pocketbase_tests
 
 target_include_directories(pocketbase_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
+target_compile_definitions(pocketbase_tests
+    PRIVATE
+        TEST_PROJECT_VERSION="${PROJECT_VERSION}"
+)
+
 target_link_libraries(pocketbase_tests
     PRIVATE
         pocketbase

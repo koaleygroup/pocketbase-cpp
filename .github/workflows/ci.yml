@@ -12,11 +12,25 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: test (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-latest
+            pocketbase_arch: amd64
+            pocketbase_sha256: 9e34bd66faa6fbb972d17964f980a47947c1f1e8175edaecc9ad02845f07f607
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            pocketbase_arch: arm64
+            pocketbase_sha256: 003b7f6a7046bd6643df71cb9f467e452b64c0a57294ba84f71966e409a7e366
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     env:
       POCKETBASE_VERSION: 0.43.3
-      POCKETBASE_SHA256: 9e34bd66faa6fbb972d17964f980a47947c1f1e8175edaecc9ad02845f07f607
+      POCKETBASE_ARCH: ${{ matrix.pocketbase_arch }}
+      POCKETBASE_SHA256: ${{ matrix.pocketbase_sha256 }}
       POCKETBASE_URL: http://127.0.0.1:8090
 
     steps:
@@ -32,7 +46,7 @@ jobs:
         run: |
           dir="$RUNNER_TEMP/pocketbase"
           mkdir -p "$dir"
-          archive="pocketbase_${POCKETBASE_VERSION}_linux_amd64.zip"
+          archive="pocketbase_${POCKETBASE_VERSION}_linux_${POCKETBASE_ARCH}.zip"
           curl -fsSL --retry 3 -o "$dir/$archive" \
             "https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v${POCKETBASE_VERSION}/${archive}"
           echo "${POCKETBASE_SHA256}  $dir/$archive" | sha256sum -c -
