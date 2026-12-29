@@ -32,15 +32,46 @@ jobs:
       POCKETBASE_ARCH: ${{ matrix.pocketbase_arch }}
       POCKETBASE_SHA256: ${{ matrix.pocketbase_sha256 }}
       POCKETBASE_URL: http://127.0.0.1:8090
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 100M
+      CCACHE_COMPILERCHECK: content
 
     steps:
       - uses: actions/checkout@v7
 
+      - name: Install ccache
+        id: ccache
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ccache
+          echo "prefix=ccache-${ImageOS}-${{ matrix.arch }}-" >> "$GITHUB_OUTPUT"
+
+      # Caches can't be overwritten, so each run saves a new one and restores the latest.
+      - name: Restore compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.ccache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ${{ steps.ccache.outputs.prefix }}
+
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Build
-        run: cmake --build build --parallel
+        run: |
+          ccache --zero-stats
+          cmake --build build --parallel
+          ccache --show-stats
+
+      # Other runs can't read a cache saved by a tag run.
+      - name: Save compiler cache
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.ccache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Download PocketBase
         run: |
